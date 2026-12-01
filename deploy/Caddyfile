@@ -1,0 +1,29 @@
+# Caddy reverse proxy with automatic HTTPS (Let's Encrypt).
+# Easiest path: Caddy fetches + renews TLS certs for you, zero config.
+#
+# 1) Replace example.com with your domain (or DuckDNS subdomain, e.g.
+#    catalyst-legalai.duckdns.org).
+# 2) Point that domain's A record at your Oracle VM's public IP.
+# 3) Put this file at /etc/caddy/Caddyfile and run:  sudo systemctl reload caddy
+#
+# For a DuckDNS subdomain HTTP-01 works out of the box once the A record
+# resolves to the VM and ports 80/443 are open.
+
+example.com {
+    # App runs on gunicorn at 127.0.0.1:8000
+    reverse_proxy 127.0.0.1:8000
+
+    # Allow large-ish uploads (matches INGEST_MAX_FILE_MB=25)
+    request_body {
+        max_size 30MB
+    }
+
+    encode gzip
+    header {
+        # Sensible security headers
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+    }
+}

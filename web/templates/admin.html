@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% block title %}Admin · Catalyst LegalAI™{% endblock %}
+
+{% block content %}
+<div class="flex items-center justify-between gap-3 flex-wrap mb-6">
+  <div>
+    <h1 class="text-2xl font-bold flex items-center gap-2">
+      <i data-lucide="shield" class="w-6 h-6 text-brand"></i> User management
+    </h1>
+    <p class="text-slate-500 text-sm mt-1">Manage accounts, document limits, and access.</p>
+  </div>
+  <button id="newUserBtn" class="brand-gradient text-white font-semibold px-4 py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 hover:opacity-95 inline-flex items-center gap-2 flex-shrink-0">
+    <i data-lucide="user-plus" class="w-4 h-4"></i> New user
+  </button>
+</div>
+
+<div id="stats" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6"></div>
+
+<!-- Cost & usage -->
+<div class="mb-8">
+  <div class="flex items-center gap-2 mb-3">
+    <i data-lucide="indian-rupee" class="w-5 h-5 text-brand"></i>
+    <h2 class="text-lg font-bold">Cost &amp; usage</h2>
+    <span class="text-xs text-slate-400">estimated — verify against your provider bill</span>
+  </div>
+  <div id="costStats" class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4"></div>
+  <div class="grid lg:grid-cols-2 gap-4">
+    <div class="bg-white rounded-xl2 shadow-soft border border-slate-100 p-4">
+      <div class="font-semibold text-sm mb-3">Spend by user</div>
+      <div id="costByUser" class="space-y-2 text-sm"></div>
+    </div>
+    <div class="bg-white rounded-xl2 shadow-soft border border-slate-100 p-4">
+      <div class="font-semibold text-sm mb-3">Spend by activity</div>
+      <div id="costByKind" class="space-y-2 text-sm"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Token management -->
+<div class="mb-8">
+  <div class="flex items-center gap-2 mb-3">
+    <i data-lucide="coins" class="w-5 h-5 text-brand"></i>
+    <h2 class="text-lg font-bold">Token management</h2>
+    <span class="text-xs text-slate-400">change pricing without a code change</span>
+  </div>
+  <div class="bg-white rounded-xl2 shadow-soft border border-slate-100 p-5">
+    <div id="tokCosts" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+    <div class="mt-4 flex items-center gap-3 flex-wrap">
+      <button id="tokSave" class="brand-gradient text-white font-semibold px-5 py-2 rounded-xl text-sm inline-flex items-center gap-2">
+        <i data-lucide="save" class="w-4 h-4"></i> Save pricing
+      </button>
+      <span id="tokMsg" class="text-sm"></span>
+    </div>
+  </div>
+</div>
+
+<div class="bg-white rounded-xl2 shadow-soft border border-slate-100 overflow-x-auto">
+  <table class="w-full text-sm min-w-[860px]">
+    <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wide">
+      <tr>
+        <th class="text-left font-semibold px-5 py-3">User</th>
+        <th class="text-left font-semibold px-5 py-3">Contact</th>
+        <th class="text-left font-semibold px-5 py-3">Wallet</th>
+        <th class="text-left font-semibold px-5 py-3">Role</th>
+        <th class="text-left font-semibold px-5 py-3">Usage</th>
+        <th class="text-left font-semibold px-5 py-3">Status</th>
+        <th class="text-left font-semibold px-5 py-3">Last login</th>
+        <th class="text-right font-semibold px-5 py-3">Actions</th>
+      </tr>
+    </thead>
+    <tbody id="userRows" class="divide-y divide-slate-100"></tbody>
+  </table>
+</div>
+
+<!-- New user modal -->
+<div id="modal" class="fixed inset-0 bg-black/40 hidden items-center justify-center z-40 p-4">
+  <div class="bg-white rounded-xl3 shadow-soft w-full max-w-md p-6">
+    <h3 class="text-lg font-bold mb-4 flex items-center gap-2"><i data-lucide="user-plus" class="w-5 h-5 text-brand"></i> Create user</h3>
+    <div id="modalError" class="hidden mb-3 px-3 py-2 rounded-lg bg-rose-50 text-rose-700 text-sm"></div>
+    <div class="space-y-3">
+      <input id="nu_name" placeholder="Full name" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand" />
+      <input id="nu_email" type="email" placeholder="Email" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand" />
+      <input id="nu_phone" type="tel" placeholder="Phone (optional)" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand" />
+      <input id="nu_password" type="text" placeholder="Temporary password (≥6 chars)" class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand" />
+      <div class="flex items-center gap-4">
+        <label class="flex items-center gap-2 text-sm"><input id="nu_admin" type="checkbox" class="rounded"/> Admin</label>
+        <label class="flex items-center gap-2 text-sm">Doc limit <input id="nu_limit" type="number" value="5" class="w-20 px-2 py-1 rounded-lg border border-slate-200"/></label>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 mt-5">
+      <button id="modalCancel" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium">Cancel</button>
+      <button id="modalCreate" class="brand-gradient text-white px-4 py-2 rounded-xl text-sm font-semibold">Create</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ME_ID = "{{ me.id }}";
+const fmtDate = s => s ? new Date(s + 'Z').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : '—';
+
+async function api(url, opts) {
+  const r = await fetch(url, Object.assign({headers:{'Content-Type':'application/json'}}, opts||{}));
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(j.error || 'Request failed');
+  return j;
+}
+
+function usageBadge(u){
+  if (u.unlimited) return '<span class="px-2 py-0.5 rounded-full bg-violet-50 text-brand text-xs font-semibold">Unlimited</span>';
+  const pct = u.doc_limit ? Math.min(100, Math.round(100*u.docs_used/u.doc_limit)) : 0;
+  const col = u.remaining===0 ? 'bg-rose-500' : 'bg-brand';
+  return `<div class="flex items-center gap-2">
+      <div class="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="${col} h-full" style="width:${pct}%"></div></div>
+      <span class="text-xs text-slate-500">${u.docs_used}/${u.doc_limit}</span>
+    </div>`;
+}
+
+function contactCell(u){
+  let html;
+  if (u.phone) {
+    const wa = u.phone.replace(/[^0-9]/g,'');
+    html = '<div class="flex items-center gap-1.5">'
+         + '<a href="tel:'+u.phone+'" class="text-slate-700 hover:text-brand font-medium whitespace-nowrap">'+u.phone+'</a>'
+         + '<a href="https://wa.me/'+wa+'" target="_blank" rel="noopener" title="Message on WhatsApp" class="text-emerald-500 hover:text-emerald-600"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i></a>'
+         + '</div>';
+  } else {
+    html = '<span class="text-xs text-slate-300">—</span>';
+  }
+  if (u.provider === 'google') html += '<div class="text-[10px] text-slate-400 mt-0.5">Google sign-in</div>';
+  return html;
+}
+
+function row(u){
+  const isMe = u.id === ME_ID;
+  const initial = (u.name||u.email||'?')[0].toUpperCase();
+  return `<tr class="hover:bg-slate-50/60">
+    <td class="px-5 py-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full brand-gradient text-white text-xs font-bold flex items-center justify-center">${initial}</div>
+        <div><div class="font-semibold">${u.name||'—'} ${isMe?'<span class="text-xs text-slate-400">(you)</span>':''}</div>
+        <div class="text-xs text-slate-500">${u.email}</div></div>
+      </div>
+    </td>
+    <td class="px-5 py-3">${contactCell(u)}</td>
+    <td class="px-5 py-3">
+      <div class="flex items-center gap-1.5">
+        <span class="font-semibold ${u.tokens <= 15 ? 'text-rose-600' : 'text-slate-700'}">${u.unlimited ? '∞' : (u.tokens || 0)}</span>
+        <span class="text-xs text-slate-400">tokens</span>
+        <button title="Add / remove tokens" data-act="tokens" data-id="${u.id}" class="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-brand"><i data-lucide="coins" class="w-3.5 h-3.5"></i></button>
+      </div>
+    </td>
+    <td class="px-5 py-3">${u.is_admin?'<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold">Admin</span>':'<span class="text-xs text-slate-500">Member</span>'}</td>
+    <td class="px-5 py-3">${usageBadge(u)}</td>
+    <td class="px-5 py-3">${u.active?'<span class="inline-flex items-center gap-1 text-emerald-600 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Active</span>':'<span class="inline-flex items-center gap-1 text-slate-400 text-xs font-medium"><span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>Inactive</span>'}</td>
+    <td class="px-5 py-3 text-xs text-slate-500">${fmtDate(u.last_login)}</td>
+    <td class="px-5 py-3">
+      <div class="flex items-center justify-end gap-1">
+        <button title="Set doc limit" data-act="limit" data-id="${u.id}" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="sliders-horizontal" class="w-4 h-4"></i></button>
+        <button title="Unlimited" data-act="unlimited" data-id="${u.id}" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="infinity" class="w-4 h-4"></i></button>
+        <button title="Reset usage" data-act="reset" data-id="${u.id}" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+        <button title="${u.is_admin?'Remove admin':'Make admin'}" data-act="admin" data-id="${u.id}" data-v="${u.is_admin?0:1}" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 ${isMe?'opacity-30 pointer-events-none':''}"><i data-lucide="shield" class="w-4 h-4"></i></button>
+        <button title="${u.active?'Deactivate':'Activate'}" data-act="active" data-id="${u.id}" data-v="${u.active?0:1}" class="p-1.5 rounded-lg hover:bg-slate-100 ${u.active?'text-slate-500':'text-emerald-600'} ${isMe?'opacity-30 pointer-events-none':''}"><i data-lucide="${u.active?'user-x':'user-check'}" class="w-4 h-4"></i></button>
+        <button title="Delete" data-act="delete" data-id="${u.id}" class="p-1.5 rounded-lg hover:bg-rose-50 text-rose-400 ${isMe?'opacity-30 pointer-events-none':''}"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      </div>
+    </td>
+  </tr>`;
+}
+
+function statCard(label, val, icon){
+  return `<div class="bg-white rounded-xl2 shadow-soft border border-slate-100 px-5 py-4">
+    <div class="flex items-center justify-between"><span class="text-slate-500 text-xs font-medium uppercase tracking-wide">${label}</span><i data-lucide="${icon}" class="w-4 h-4 text-brand"></i></div>
+    <div class="text-2xl font-bold mt-1">${val}</div></div>`;
+}
+
+async function load(){
+  const {users} = await api('/api/admin/users');
+  document.getElementById('userRows').innerHTML = users.map(row).join('');
+  const active = users.filter(u=>u.active).length;
+  const trial = users.filter(u=>!u.is_admin && !u.unlimited).length;
+  const used = users.reduce((s,u)=>s+(u.docs_used||0),0);
+  document.getElementById('stats').innerHTML =
+    statCard('Total users', users.length, 'users') +
+    statCard('Active', active, 'user-check') +
+    statCard('Trial / limited', trial, 'sparkles') +
+    statCard('Docs analyzed', used, 'file-text');
+  lucide.createIcons();
+}
+
+document.addEventListener('click', async (e)=>{
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const id = btn.dataset.id, act = btn.dataset.act;
+  try {
+    if (act==='limit'){
+      const v = prompt('New document limit for this user (number):');
+      if (v===null) return;
+      await api(`/api/admin/users/${id}`, {method:'PATCH', body: JSON.stringify({doc_limit: parseInt(v,10)})});
+    } else if (act==='unlimited'){
+      await api(`/api/admin/users/${id}`, {method:'PATCH', body: JSON.stringify({unlimited:true})});
+    } else if (act==='reset'){
+      await api(`/api/admin/users/${id}`, {method:'PATCH', body: JSON.stringify({reset_usage:true})});
+    } else if (act==='admin'){
+      await api(`/api/admin/users/${id}`, {method:'PATCH', body: JSON.stringify({is_admin: btn.dataset.v==='1'})});
+    } else if (act==='active'){
+      await api(`/api/admin/users/${id}`, {method:'PATCH', body: JSON.stringify({active: btn.dataset.v==='1'})});
+    } else if (act==='tokens'){
+      const v = prompt('Add or remove tokens for this user.\nUse a positive number to add, negative to remove (e.g. 550 or -20):');
+      if (v===null) return;
+      const delta = parseInt(v,10);
+      if (!delta) return;
+      const note = prompt('Note (shown in the transaction log):', delta>0 ? 'Credit purchase' : 'Manual adjustment') || '';
+      await api(`/api/admin/users/${id}/tokens`, {method:'POST', body: JSON.stringify({delta, note})});
+    } else if (act==='delete'){
+      if (!confirm('Delete this user permanently?')) return;
+      await api(`/api/admin/users/${id}`, {method:'DELETE'});
+    }
+    await load();
+  } catch(err){ alert(err.message); }
+});
+
+// Modal
+const modal = document.getElementById('modal');
+const showModal = s => { modal.classList.toggle('hidden', !s); modal.classList.toggle('flex', s); document.getElementById('modalError').classList.add('hidden'); };
+document.getElementById('newUserBtn').onclick = ()=>showModal(true);
+document.getElementById('modalCancel').onclick = ()=>showModal(false);
+document.getElementById('modalCreate').onclick = async ()=>{
+  try {
+    await api('/api/admin/users', {method:'POST', body: JSON.stringify({
+      name: nu_name.value, email: nu_email.value, phone: nu_phone.value, password: nu_password.value,
+      is_admin: nu_admin.checked, doc_limit: parseInt(nu_limit.value,10),
+    })});
+    showModal(false); nu_name.value=nu_email.value=nu_phone.value=nu_password.value='';
+    await load();
+  } catch(err){ const el=document.getElementById('modalError'); el.textContent=err.message; el.classList.remove('hidden'); }
+};
+
+async function loadCost(){
+  let d; try { d = await api('/api/admin/usage'); } catch(e){ return; }
+  const inr=n=>'₹'+(+n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+  const num=n=>(+n||0).toLocaleString('en-IN');
+  document.getElementById('costStats').innerHTML =
+    statCard('Total est. cost', inr(d.totals.cost_inr),'indian-rupee') +
+    statCard('This month', inr(d.this_month.cost_inr),'calendar') +
+    statCard('Total tokens', num(d.totals.total_tokens),'cpu') +
+    statCard('AI calls', num(d.totals.calls),'activity');
+  const maxU=Math.max(1,...d.by_user.map(u=>u.cost_inr));
+  document.getElementById('costByUser').innerHTML = d.by_user.length ? d.by_user.map(u=>`
+    <div><div class="flex justify-between gap-2"><span class="truncate">${u.name}</span><span class="font-semibold whitespace-nowrap">${inr(u.cost_inr)}</span></div>
+    <div class="h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden"><div class="h-full bg-brand" style="width:${100*u.cost_inr/maxU}%"></div></div>
+    <div class="text-xs text-slate-400 mt-0.5">${num(u.tokens)} tokens · ${u.calls} calls</div></div>`).join('') : '<p class="text-xs text-slate-400">No usage recorded yet.</p>';
+  document.getElementById('costByKind').innerHTML = d.by_kind.length ? d.by_kind.map(k=>`
+    <div class="flex justify-between"><span class="capitalize">${k.kind}</span><span class="font-semibold">${inr(k.cost_inr)} <span class="text-xs text-slate-400">(${k.calls} calls)</span></span></div>`).join('') : '<p class="text-xs text-slate-400">No usage recorded yet.</p>';
+  lucide.createIcons();
+}
+
+// ---------------------------------------------------- token management
+const TOK_FIELDS = [
+  ['review','Document review'], ['compare','Compare documents'], ['draft','Draft a document'],
+  ['summarize','Summarize'], ['research','Legal research'], ['catalystgpt','CatalystGPT message'],
+  ['ocr_per_page','Image to text (per page)'], ['translate_per_1000_words','Translate (per 1,000 words)'],
+  ['vault_index','Vault: file a document (AI naming)'], ['vault_ocr_per_page','Vault: scanned page (AI read)'],
+  ['creative_new','Creative Studio: new post (AI scene)'], ['creative_scene','Creative Studio: new background'],
+  ['creative_render','Creative Studio: words / size / outlet change'],
+];
+// Vault upload limits — everything a future plan tier might cap.
+const VAULT_FIELDS = [
+  ['max_files_per_upload','Files per upload'], ['max_file_mb','Max file size (MB)'],
+  ['max_batch_mb','Max batch size (MB)'], ['max_pages_per_doc','Max pages per document'],
+  ['max_ai_pages_per_doc','Max AI-read pages per document'], ['max_uploads_per_day','Uploads per day'],
+  ['max_uploads_per_month','Uploads per month'], ['max_ai_pages_per_day','AI pages per day'],
+  ['max_storage_mb','Storage per user (MB)'],
+];
+async function loadTokens(){
+  let cfg; try { cfg = await api('/api/admin/tokens'); } catch(e){ return; }
+  const fc = cfg.feature_costs || {};
+  let html = TOK_FIELDS.map(([k,label])=>`
+    <label class="block">
+      <span class="block text-xs font-medium text-slate-600 mb-1">${label}</span>
+      <input data-tok="${k}" type="number" min="0" value="${fc[k] != null ? fc[k] : 0}"
+             class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand text-sm" />
+    </label>`).join('');
+  html += `
+    <label class="block">
+      <span class="block text-xs font-medium text-slate-600 mb-1">Welcome tokens (new signup)</span>
+      <input data-cfg="welcome_tokens" type="number" min="0" value="${cfg.welcome_tokens}"
+             class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand text-sm" />
+    </label>
+    <label class="block">
+      <span class="block text-xs font-medium text-slate-600 mb-1">Low-balance warning at</span>
+      <input data-cfg="low_balance_threshold" type="number" min="0" value="${cfg.low_balance_threshold}"
+             class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand text-sm" />
+    </label>`;
+  const vl = cfg.vault_limits || {};
+  html += `<div class="sm:col-span-2 mt-2 pt-3 border-t border-slate-100">
+      <span class="block text-xs font-semibold text-slate-500 mb-2">Document Vault upload limits</span>
+      <div class="grid sm:grid-cols-3 gap-3">` + VAULT_FIELDS.map(([k,label])=>`
+        <label class="block"><span class="block text-xs font-medium text-slate-600 mb-1">${label}</span>
+          <input data-vault="${k}" type="number" min="0" value="${vl[k] != null ? vl[k] : 0}"
+                 class="w-full px-3 py-2 rounded-xl border border-slate-200 outline-none focus:border-brand text-sm" /></label>`).join('')
+    + `</div></div>`;
+  document.getElementById('tokCosts').innerHTML = html;
+  lucide.createIcons();
+}
+document.getElementById('tokSave').addEventListener('click', async ()=>{
+  const msg = document.getElementById('tokMsg');
+  const feature_costs = {};
+  document.querySelectorAll('[data-tok]').forEach(i=>{ feature_costs[i.dataset.tok] = parseInt(i.value,10)||0; });
+  const body = { feature_costs };
+  document.querySelectorAll('[data-cfg]').forEach(i=>{ body[i.dataset.cfg] = parseInt(i.value,10)||0; });
+  const vault_limits = {};
+  document.querySelectorAll('[data-vault]').forEach(i=>{ vault_limits[i.dataset.vault] = parseInt(i.value,10)||0; });
+  if (Object.keys(vault_limits).length) body.vault_limits = vault_limits;
+  try {
+    await api('/api/admin/tokens', {method:'PUT', body: JSON.stringify(body)});
+    msg.textContent = 'Saved — new pricing is live.'; msg.className = 'text-sm text-emerald-600 font-medium';
+  } catch(e){ msg.textContent = e.message; msg.className = 'text-sm text-rose-600 font-medium'; }
+  setTimeout(()=>{ msg.textContent=''; }, 4000);
+});
+
+load();
+loadCost();
+loadTokens();
+</script>
+{% endblock %}

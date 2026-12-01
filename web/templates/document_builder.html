@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}AI Document Builder — Catalyst LegalAI™{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold flex items-center gap-2">
+      <i data-lucide="file-pen-line" class="w-6 h-6 text-brand"></i> AI Document Builder
+    </h1>
+    <p class="text-slate-500 text-sm mt-1">Create professional documents in minutes — answer a few questions and let AI draft it. English · हिन्दी · ಕನ್ನಡ.</p>
+  </div>
+
+  <!-- Stepper -->
+  <div class="flex items-center gap-2 mb-8 text-sm">
+    {% for n, label in [(1,'Select type'),(2,'Answer questions'),(3,'Review & download')] %}
+    <div class="step flex items-center gap-2" data-step="{{ n }}">
+      <span class="step-num w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs">{{ n }}</span>
+      <span class="step-label font-medium hidden sm:inline">{{ label }}</span>
+    </div>
+    {% if n < 3 %}<div class="flex-1 h-px bg-slate-200"></div>{% endif %}
+    {% endfor %}
+  </div>
+
+  <div id="ciError" class="hidden mb-5 rounded-xl bg-rose-50 border border-rose-100 text-rose-700 px-4 py-3 text-sm"></div>
+
+  <!-- STEP 1 -->
+  <section id="step1">
+    <div class="mb-5">
+      <label class="block text-sm font-semibold text-slate-700 mb-2">Language</label>
+      <div class="inline-flex rounded-xl border border-slate-200 overflow-hidden">
+        {% for code,label in [('en','English'),('hi','हिन्दी'),('kn','ಕನ್ನಡ')] %}
+        <button class="lang-pill px-4 py-2 text-sm font-medium" data-lang="{{ code }}">{{ label }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    {% for key, cat in catalog.items() %}
+    <div class="mb-6">
+      <div class="flex items-center gap-2 font-semibold text-slate-700 mb-3">
+        <i data-lucide="{{ cat.icon }}" class="w-4 h-4 text-brand"></i> {{ cat.label }}
+      </div>
+      <div class="flex flex-wrap gap-2">
+        {% for t in cat.types %}
+        <button class="type-chip px-3.5 py-2 rounded-xl border border-slate-200 text-sm hover:border-brand hover:bg-violet-50 transition" data-type="{{ t }}">{{ t }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <!-- General / custom document (free-form) -->
+    <div class="mb-2">
+      <div class="flex items-center gap-2 font-semibold text-slate-700 mb-3">
+        <i data-lucide="wand-sparkles" class="w-4 h-4 text-brand"></i> Need something else?
+      </div>
+      <button id="genDocCard" type="button"
+              class="w-full text-left rounded-2xl border-2 border-dashed border-brand/40 bg-violet-50/40 px-5 py-4 hover:bg-violet-50 transition flex items-start gap-3">
+        <span class="w-10 h-10 rounded-xl brand-gradient text-white flex items-center justify-center flex-shrink-0"><i data-lucide="sparkles" class="w-5 h-5"></i></span>
+        <span>
+          <span class="block font-semibold text-sm">General / Custom Document</span>
+          <span class="block text-xs text-slate-500 mt-0.5">Not in the list? Describe any document in your own words and let AI draft it for you.</span>
+        </span>
+      </button>
+    </div>
+
+    <div class="mt-6 flex items-center gap-3">
+      <button id="toStep2" disabled class="brand-gradient text-white font-semibold px-6 py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 inline-flex items-center gap-2 disabled:opacity-40">
+        Continue <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </button>
+      <span id="pickedType" class="text-sm text-slate-500"></span>
+    </div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section id="step2" class="hidden">
+    <h2 id="q-title" class="text-lg font-bold mb-1"></h2>
+    <p class="text-slate-500 text-sm mb-5">Fill in the details below. Leave optional fields blank to insert a placeholder you can edit later.</p>
+    <div id="qform" class="grid sm:grid-cols-2 gap-4"></div>
+    <div class="mt-6 flex items-center gap-3">
+      <button id="backTo1" class="px-4 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 font-medium text-sm inline-flex items-center gap-1.5"><i data-lucide="arrow-left" class="w-4 h-4"></i> Back</button>
+      <button id="genBtn" class="brand-gradient text-white font-semibold px-6 py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 inline-flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4"></i> Generate document
+      </button>
+      <span class="text-xs text-slate-400">Generating uses 1 credit.</span>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section id="step3" class="hidden">
+    <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
+      <input id="docTitle" class="text-lg font-bold px-2 py-1 rounded-lg border border-transparent hover:border-slate-200 focus:border-brand outline-none flex-1 min-w-0" />
+      <div class="flex items-center gap-2">
+        <button id="regenBtn" class="px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium inline-flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-4 h-4"></i> Regenerate</button>
+        <button id="dlPdf" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-slate-700"><i data-lucide="file-down" class="w-4 h-4"></i> PDF</button>
+        <button id="dlDocx" class="px-3 py-2 rounded-xl brand-gradient text-white text-sm font-semibold inline-flex items-center gap-1.5"><i data-lucide="file-text" class="w-4 h-4"></i> Word</button>
+        <button id="shareBtn" type="button" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 hover:border-brand hover:text-brand"><i data-lucide="share-2" class="w-4 h-4"></i> Share</button>
+      </div>
+    </div>
+    <p class="text-xs text-slate-400 mb-2">Edit the draft below before downloading. Markdown formatting (#, **bold**, numbered lists) is supported.</p>
+    <textarea id="docBody" rows="22" class="w-full font-mono text-sm px-4 py-3 rounded-xl2 border border-slate-200 focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none leading-relaxed"></textarea>
+    <div class="mt-4">
+      <button id="startOver" class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-medium text-sm inline-flex items-center gap-1.5"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Start over</button>
+    </div>
+  </section>
+
+  <!-- History -->
+  <div id="builderHistory" class="mt-10"></div>
+
+  <!-- busy overlay -->
+  <div id="busy" class="hidden fixed inset-0 bg-white/70 backdrop-blur-sm z-40 flex items-center justify-center">
+    <div class="text-center">
+      <i data-lucide="loader" class="w-8 h-8 text-brand animate-spin mx-auto"></i>
+      <p id="busyText" class="mt-3 text-sm font-medium text-slate-600">Working…</p>
+    </div>
+  </div>
+</div>
+
+<style>
+  .step-num{ background:#e2e8f0; color:#64748b; }
+  .step.active .step-num{ background:#6f42c1; color:#fff; }
+  .step.done .step-num{ background:#10b981; color:#fff; }
+  .step.active .step-label{ color:#6f42c1; }
+  .lang-pill{ color:#64748b; } .lang-pill.active{ background:#6f42c1; color:#fff; }
+  .type-chip.active{ border-color:#6f42c1; background:#6f42c1; color:#fff; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const S = { language:'en', docType:null, fields:[], generated:null, historyId:null };
+const $ = s => document.querySelector(s);
+const esc = s => String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const busy = (on,txt) => { $('#busy').classList.toggle('hidden',!on); $('#busy').classList.toggle('flex',on); if(txt)$('#busyText').textContent=txt; if(window.lucide)lucide.createIcons(); };
+const showErr = m => { const e=$('#ciError'); e.textContent=m; e.classList.remove('hidden'); window.scrollTo(0,0); };
+const clearErr = () => $('#ciError').classList.add('hidden');
+
+function setStep(n){
+  ['step1','step2','step3'].forEach((id,i)=>$('#'+id).classList.toggle('hidden', i!==n-1));
+  document.querySelectorAll('.step').forEach(st=>{
+    const s=+st.dataset.step; st.classList.toggle('active', s===n); st.classList.toggle('done', s<n);
+  });
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// language
+document.querySelectorAll('.lang-pill').forEach(p=>p.addEventListener('click',()=>{
+  S.language=p.dataset.lang; document.querySelectorAll('.lang-pill').forEach(x=>x.classList.toggle('active',x===p));
+}));
+document.querySelector('.lang-pill').classList.add('active');
+
+// type chips
+const genCard=$('#genDocCard');
+function clearGenCard(){ if(genCard) genCard.classList.remove('ring-2','ring-brand','border-brand','bg-violet-50'); }
+document.querySelectorAll('.type-chip').forEach(ch=>ch.addEventListener('click',()=>{
+  S.docType=ch.dataset.type;
+  document.querySelectorAll('.type-chip').forEach(x=>x.classList.toggle('active',x===ch));
+  clearGenCard();
+  $('#toStep2').disabled=false; $('#pickedType').textContent='Selected: '+S.docType;
+}));
+
+// general / custom document
+if(genCard){
+  genCard.addEventListener('click',()=>{
+    S.docType='General Document';
+    document.querySelectorAll('.type-chip').forEach(x=>x.classList.remove('active'));
+    genCard.classList.add('ring-2','ring-brand','border-brand','bg-violet-50');
+    $('#toStep2').disabled=false; $('#pickedType').textContent='Selected: General / Custom Document';
+  });
+}
+
+$('#toStep2').addEventListener('click', async ()=>{
+  clearErr(); busy(true,'Preparing your questions…');
+  try{
+    const r=await fetch('/api/builder/questions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({doc_type:S.docType})});
+    const d=await r.json(); if(d.error) throw new Error(d.error);
+    S.fields=d.fields||[]; renderForm(); setStep(2);
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+});
+
+function renderForm(){
+  $('#q-title').textContent=S.docType;
+  $('#qform').innerHTML=S.fields.map(f=>{
+    const req=f.required?'<span class="text-rose-500">*</span>':'<span class="text-slate-400 font-normal">(optional)</span>';
+    const wide=(f.type==='textarea')?'sm:col-span-2':'';
+    const input = f.type==='textarea'
+      ? `<textarea name="${f.key}" rows="2" placeholder="${esc(f.placeholder)}" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none text-sm"></textarea>`
+      : `<input name="${f.key}" type="${f.type==='number'?'number':(f.type==='date'?'date':'text')}" placeholder="${esc(f.placeholder)}" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none text-sm" />`;
+    return `<div class="${wide}"><label class="block text-sm font-medium text-slate-700 mb-1">${esc(f.label)} ${req}</label>${input}</div>`;
+  }).join('');
+}
+
+$('#backTo1').addEventListener('click',()=>setStep(1));
+$('#startOver').addEventListener('click',()=>{ S.generated=null; setStep(1); });
+
+async function doGenerate(){
+  clearErr();
+  if(window.TokenGate && !(await window.TokenGate.confirm('draft'))) return;
+  const answers={};
+  S.fields.forEach(f=>{ const el=$(`#qform [name="${f.key}"]`); if(el && el.value.trim()) answers[f.key]=el.value.trim(); });
+  busy(true,'Drafting your document…');
+  try{
+    const r=await fetch('/api/builder/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({doc_type:S.docType,answers,language:S.language})});
+    const d=await r.json();
+    if(r.status===402||d.error==='insufficient_tokens'){ if(window.LegalAILimit)window.LegalAILimit(d); return; }
+    if(d.error) throw new Error(d.error);
+    if(window.TokenGate) window.TokenGate.setBalance(d.balance);
+    S.generated=d; S.historyId=d.history_id||null; $('#docTitle').value=d.title||S.docType; $('#docBody').value=d.body||''; setStep(3);
+    loadBuilderHistory();
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+}
+$('#genBtn').addEventListener('click', doGenerate);
+$('#regenBtn').addEventListener('click', doGenerate);
+
+async function download(fmt){
+  busy(true,'Preparing your '+(fmt==='docx'?'Word document':'PDF')+'…');
+  try{
+    const body={doc_type:S.docType, language:S.language, title:$('#docTitle').value, body:$('#docBody').value, format:fmt};
+    const r=await fetch('/api/builder/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok){ throw new Error('Download failed'); }
+    const blob=await r.blob(); const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url;
+    a.download=(($('#docTitle').value||'document').replace(/[^A-Za-z0-9 _-]+/g,'').trim()||'document')+(fmt==='docx'?'.docx':'.pdf');
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+}
+$('#dlPdf').addEventListener('click',()=>download('pdf'));
+$('#dlDocx').addEventListener('click',()=>download('docx'));
+
+// Share the generated document. On phones the native sheet sends the actual PDF
+// to WhatsApp/Gmail; on desktop a menu offers WhatsApp/email/copy view-only link.
+$('#shareBtn').addEventListener('click', async (e)=>{
+  e.stopPropagation();
+  const title=$('#docTitle').value||'My document';
+  try{
+    busy(true,'Preparing to share…');
+    // Save any edits so the shared link/PDF reflect the current draft.
+    if(S.historyId){
+      try{ await fetch('/api/builder/history/'+S.historyId,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:$('#docTitle').value, body:$('#docBody').value})}); }catch(_){}
+    }
+    // Build a PDF blob from the current content for download / native file share.
+    let fileUrl=null;
+    try{
+      const r=await fetch('/api/builder/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({doc_type:S.docType,language:S.language,title:$('#docTitle').value,body:$('#docBody').value,format:'pdf'})});
+      if(r.ok){ fileUrl=URL.createObjectURL(await r.blob()); }
+    }catch(_){}
+    busy(false);
+    window.CatalystShare.openMenu(e.currentTarget, {
+      shareTitle: title+' — Catalyst LegalAI',
+      shareText: 'Here’s a document I created with Catalyst LegalAI.',
+      shareFile: fileUrl,
+      shareName: (title.replace(/[^A-Za-z0-9 _-]+/g,'').trim()||'document')+'.pdf',
+      shareLinkApi: S.historyId ? '/api/share/doc/'+S.historyId : null,
+    });
+  }catch(err){ busy(false); showErr(err.message); }
+});
+
+// --------------------------------------------------------------- history
+const fmtDate = s => s ? new Date(s+'Z').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : '';
+
+async function loadBuilderHistory(){
+  const wrap=$('#builderHistory'); if(!wrap) return;
+  try{
+    const {items}=await (await fetch('/api/builder/history')).json();
+    if(!items||!items.length){ wrap.innerHTML=''; return; }
+    wrap.innerHTML=`<div class="flex items-center gap-2 mb-3"><i data-lucide="history" class="w-4 h-4 text-slate-500"></i><h2 class="font-semibold text-sm">Your documents</h2></div>
+      <div class="space-y-2">`+items.map(it=>`
+      <div class="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3 hover:border-brand/40 transition">
+        <button data-open="${it.id}" class="flex-1 text-left min-w-0">
+          <div class="text-sm font-medium truncate">${esc(it.title)}</div>
+          <div class="text-xs text-slate-500 truncate">${esc(it.subtitle)} · ${fmtDate(it.created_at)}</div>
+        </button>
+        <button data-del="${it.id}" title="Delete" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      </div>`).join('')+`</div>`;
+    if(window.lucide) lucide.createIcons();
+  }catch(e){ /* ignore */ }
+}
+
+async function openBuilderHistory(id){
+  busy(true,'Opening…');
+  try{
+    const row=await (await fetch('/api/builder/history/'+id)).json();
+    if(row.error) throw new Error('Could not open');
+    const d=row.data||{};
+    S.docType=d.doc_type||'Document'; S.language=d.language||'en'; S.historyId=id; S.generated=d;
+    $('#docTitle').value=d.title||S.docType; $('#docBody').value=d.body||'';
+    setStep(3);
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+}
+
+$('#builderHistory').addEventListener('click', async (e)=>{
+  const o=e.target.closest('[data-open]'); const del=e.target.closest('[data-del]');
+  if(o){ openBuilderHistory(o.dataset.open); }
+  else if(del){ if(!confirm('Delete this saved document?')) return; await fetch('/api/builder/history/'+del.dataset.del,{method:'DELETE'}); loadBuilderHistory(); }
+});
+
+setStep(1);
+loadBuilderHistory();
+lucide.createIcons();
+</script>
+{% endblock %}

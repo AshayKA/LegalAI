@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Complete your profile · Catalyst LegalAI™</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .brand-gradient { background: linear-gradient(135deg, #d6219e 0%, #6f42c1 55%, #5a32a3 100%); }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-[#1a1a1a] flex items-center justify-center p-6">
+  <div class="w-full max-w-md">
+    <div class="flex justify-center mb-6">
+      <img src="{{ url_for('static', filename='images/catalyst-logo.png') }}" alt="Catalyst" class="h-10 w-auto" />
+    </div>
+    <div class="bg-white rounded-2xl shadow-lg border border-slate-100 p-7">
+      <div class="w-12 h-12 rounded-xl brand-gradient text-white flex items-center justify-center mb-4">
+        <i data-lucide="phone" class="w-6 h-6"></i>
+      </div>
+      <h2 class="text-xl font-bold">One quick thing{% if me and me.name %}, {{ me.name.split(' ')[0] }}{% endif %}</h2>
+      <p class="text-slate-500 mt-1 text-sm">Add your phone number so we can help you get set up. We’ll only call to assist — never shared.</p>
+
+      {% if error %}
+      <div class="mt-5 px-4 py-3 rounded-xl bg-rose-50 text-rose-700 text-sm flex items-center gap-2">
+        <i data-lucide="alert-circle" class="w-4 h-4"></i> {{ error }}
+      </div>
+      {% endif %}
+
+      <form method="post" action="/complete-profile" class="mt-6 space-y-4">
+        <input type="hidden" name="next" value="{{ next }}" />
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Phone number</label>
+          <input name="phone" type="tel" required autofocus inputmode="tel"
+                 class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#6f42c1] focus:ring-2 focus:ring-[#6f42c1]/20 outline-none transition"
+                 placeholder="+91 98765 43210" />
+        </div>
+        <button type="submit"
+                class="w-full brand-gradient text-white font-semibold py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 hover:opacity-95 transition inline-flex items-center justify-center gap-2">
+          <i data-lucide="check" class="w-4 h-4"></i> Continue
+        </button>
+      </form>
+    </div>
+    <p class="mt-5 text-center text-xs text-slate-400">
+      Signed in as {{ me.email if me }} · <a href="/logout" class="hover:text-[#6f42c1]">Sign out</a>
+    </p>
+  </div>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

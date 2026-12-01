@@ -1,0 +1,643 @@
+{% extends "base.html" %}
+{% block title %}Document Vault — Catalyst LegalAI™{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto">
+  <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold flex items-center gap-2">
+        <i data-lucide="archive" class="w-6 h-6 text-brand"></i> Document Vault
+      </h1>
+      <p class="text-slate-500 text-sm mt-1">Upload anything — we read it, name it, file it and index it so you can find it again.</p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="btnAudit" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm hover:border-brand inline-flex items-center gap-1.5">
+        <i data-lucide="history" class="w-4 h-4"></i> <span class="hidden sm:inline">Activity</span></button>
+      <button id="btnZip" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm hover:border-brand inline-flex items-center gap-1.5">
+        <i data-lucide="download" class="w-4 h-4"></i> <span class="hidden sm:inline">Download all</span></button>
+    </div>
+  </div>
+
+  <div id="vErr" class="hidden mb-5 rounded-xl bg-rose-50 border border-rose-100 text-rose-700 px-4 py-3 text-sm"></div>
+  <div id="expiring" class="hidden mb-5"></div>
+
+  <!-- ------------------------------------------------------------- capture -->
+  <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+    <label id="dropZone" for="vaultFiles"
+           class="block border-2 border-dashed border-slate-300 hover:border-brand-light rounded-xl p-6 text-center cursor-pointer transition">
+      <i data-lucide="upload-cloud" class="w-8 h-8 text-brand inline-block"></i>
+      <p class="text-sm font-medium text-slate-700 mt-3">Drop your documents here, or click to choose</p>
+      <p class="text-xs text-slate-500 mt-1">PDF · Word · PowerPoint · Excel · text · photos — each file is filed as its own document</p>
+      <p class="text-[11px] text-slate-400 mt-2">
+        Up to {{ limits.max_files_per_upload }} files at a time · {{ limits.max_file_mb }} MB per file · {{ limits.max_pages_per_doc }} pages per document
+      </p>
+      <input id="vaultFiles" type="file" multiple class="hidden"
+             accept=".pdf,.docx,.pptx,.xlsx,.xlsm,.csv,.tsv,.txt,.md,.log,.json,.rtf,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.heic" />
+    </label>
+
+    <div id="picked" class="hidden mt-3"></div>
+
+    <label id="combineWrap" class="hidden mt-3 items-center gap-2 text-sm text-slate-600 cursor-pointer">
+      <input id="combine" type="checkbox" class="rounded border-slate-300 text-brand focus:ring-brand" />
+      These photos are pages of <b>one</b> document
+    </label>
+
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <button id="addBtn" disabled
+              class="brand-gradient text-white font-semibold px-6 py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 inline-flex items-center gap-2 disabled:opacity-50">
+        <i data-lucide="sparkles" class="w-4 h-4"></i> Add to vault
+      </button>
+      <span id="costHint" class="text-xs text-slate-500"></span>
+    </div>
+
+    <div id="usage" class="mt-4 pt-4 border-t border-slate-100 text-xs text-slate-500 flex flex-wrap gap-x-5 gap-y-1"></div>
+  </div>
+
+  <!-- ------------------------------------------------------------ progress -->
+  <div id="batch" class="hidden mt-5 bg-white border border-slate-200 rounded-2xl p-5">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold text-sm flex items-center gap-2"><i data-lucide="loader" class="w-4 h-4 text-brand"></i> Processing</h2>
+      <span id="batchCount" class="text-xs text-slate-500"></span>
+    </div>
+    <div id="batchItems" class="space-y-2"></div>
+  </div>
+
+  <!-- -------------------------------------------------------------- review -->
+  <div id="review" class="hidden mt-5 bg-white border border-amber-200 rounded-2xl p-5">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+      <h2 class="font-semibold text-sm flex items-center gap-2"><i data-lucide="clipboard-check" class="w-4 h-4 text-amber-600"></i> Check the name and folder</h2>
+      <button id="approveAll" class="brand-gradient text-white text-xs font-semibold px-4 py-2 rounded-lg inline-flex items-center gap-1.5">
+        <i data-lucide="check-check" class="w-3.5 h-3.5"></i> Save all</button>
+    </div>
+    <p class="text-xs text-slate-500 mb-3">We suggested these — edit anything that is not right, then save.</p>
+    <div id="reviewItems" class="space-y-3"></div>
+  </div>
+
+  <!-- ------------------------------------------------------- browse + find -->
+  <div class="mt-6 grid lg:grid-cols-[240px_1fr] gap-5">
+    <!-- folders -->
+    <aside class="lg:sticky lg:top-4 lg:self-start">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-semibold text-sm flex items-center gap-1.5"><i data-lucide="folder-tree" class="w-4 h-4 text-brand"></i> Folders</h2>
+          <button id="newFolder" title="New folder" class="text-slate-400 hover:text-brand"><i data-lucide="folder-plus" class="w-4 h-4"></i></button>
+        </div>
+        <div id="folderTree" class="space-y-0.5 max-h-[45vh] overflow-y-auto -mx-1 px-1"></div>
+      </div>
+    </aside>
+
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative flex-1 min-w-[200px]">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="q" placeholder="Search names, parties, numbers or any word inside…"
+                 class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand" />
+        </div>
+        <select id="typeFilter" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand"><option value="">All types</option></select>
+        <select id="clientFilter" class="px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand"><option value="">All clients</option></select>
+        <button id="archToggle" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm hover:border-brand inline-flex items-center gap-1.5">
+          <i data-lucide="archive-restore" class="w-4 h-4"></i> <span class="hidden sm:inline">Archived</span></button>
+      </div>
+      <div id="crumb" class="hidden mt-3 text-xs text-slate-500"></div>
+      <div id="results" class="mt-4 grid sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------- roadmap -->
+  <details class="mt-8 bg-white border border-slate-200 rounded-2xl overflow-hidden">
+    <summary class="px-5 py-4 cursor-pointer text-sm font-semibold flex items-center gap-2 select-none">
+      <i data-lucide="rocket" class="w-4 h-4 text-brand"></i> Coming soon to the Vault
+      <span class="ml-auto text-xs font-normal text-slate-400">what we are building next</span>
+    </summary>
+    <div class="px-5 pb-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {% for group, items in [
+        ('Next up', [
+          ('Ask this document', 'Open a document and ask “who are the parties?” — answered from the document itself, with the page it came from.'),
+          ('Natural-language search', 'Search the way you speak: “agreements with ABC where the lease is over 5 years”.'),
+          ('Document Inbox', 'Forward documents in by email and have them filed automatically.'),
+        ]),
+        ('After that', [
+          ('Cross-document questions', 'Ask across several documents at once — what changed, which name is right, which address is latest.'),
+          ('Compare versions', 'Highlight added, deleted and changed clauses, dates and amounts between two versions.'),
+          ('Advanced duplicate detection', 'Spot the same document saved under different names and different formats.'),
+        ]),
+        ('Later', [
+          ('Case &amp; timeline views', 'Browse the vault by case or along a date line, not only by folder.'),
+          ('Secure sharing &amp; roles', 'Share a document with a colleague or client, with role-based permissions.'),
+          ('Searchable PDF export', 'Download a scanned document as a PDF you can select and search inside.'),
+        ]) ] %}
+      <div>
+        <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400 mb-2">{{ group }}</div>
+        <div class="space-y-2">
+          {% for name, desc in items %}
+          <div class="rounded-xl border border-slate-100 bg-slate-50/60 p-3">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-medium text-slate-600">{{ name | safe }}</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] bg-white border border-slate-200 text-slate-400 whitespace-nowrap">Coming soon</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">{{ desc | safe }}</p>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+</div>
+
+<!-- ------------------------------------------------------------ detail drawer -->
+<div id="drawer" class="hidden fixed inset-0 z-50">
+  <div class="absolute inset-0 bg-black/40" data-close></div>
+  <div class="absolute right-0 top-0 h-full w-full sm:max-w-lg bg-white shadow-2xl overflow-y-auto">
+    <div class="sticky top-0 bg-white border-b border-slate-100 px-5 py-4 flex items-start justify-between gap-3">
+      <h2 id="dTitle" class="font-semibold text-sm leading-snug"></h2>
+      <button data-close class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div id="dBody" class="p-5"></div>
+  </div>
+</div>
+
+<!-- ------------------------------------------------------------- activity log -->
+<div id="auditModal" class="hidden fixed inset-0 z-50 items-center justify-center p-4">
+  <div class="absolute inset-0 bg-black/40" data-close-audit></div>
+  <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] overflow-hidden flex flex-col">
+    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+      <h2 class="font-semibold text-sm flex items-center gap-2"><i data-lucide="history" class="w-4 h-4 text-brand"></i> Vault activity</h2>
+      <button data-close-audit class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div id="auditBody" class="p-5 overflow-y-auto text-sm"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const S = { files:[], folder:'', archived:false, batch:null, poll:null, review:[], limits:null, costs:{index:3,ocr_per_page:4} };
+
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const showErr = m => { const e=$('#vErr'); e.textContent=m; e.classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); };
+const clearErr = () => $('#vErr').classList.add('hidden');
+const fmtDate = s => { if(!s) return ''; try { return new Date(s).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}); } catch(_) { return s; } };
+const fmtWhen = s => { if(!s) return ''; try { return new Date(s+'Z').toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); } catch(_) { return s; } };
+const mb = b => (b/1048576) < 0.1 ? '<0.1 MB' : (b/1048576).toFixed(1)+' MB';
+const IMG = /\.(jpe?g|png|webp|bmp|tiff?|heic)$/i;
+const icons = () => { if (window.lucide) lucide.createIcons(); };
+
+// ------------------------------------------------------------------ picking
+const dz = $('#dropZone'), input = $('#vaultFiles');
+
+function setFiles(list){
+  S.files = Array.from(list||[]);
+  $('#addBtn').disabled = !S.files.length;
+  const p = $('#picked');
+  if (!S.files.length){ p.classList.add('hidden'); p.innerHTML=''; $('#combineWrap').classList.add('hidden'); $('#costHint').textContent=''; return; }
+
+  const lim = S.limits || {};
+  p.classList.remove('hidden');
+  p.innerHTML = `<div class="flex flex-wrap gap-1.5">` + S.files.map((f,i)=>{
+    const tooBig = lim.max_file_mb && f.size > lim.max_file_mb*1048576;
+    return `<span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs ${tooBig?'bg-rose-50 text-rose-700':'bg-slate-100 text-slate-600'}">
+      ${esc(f.name.length>34?f.name.slice(0,31)+'…':f.name)}
+      <span class="text-slate-400">${mb(f.size)}</span>
+      <button data-drop="${i}" class="text-slate-400 hover:text-rose-600">&times;</button></span>`;
+  }).join('') + `</div>`;
+
+  const allImages = S.files.every(f=>IMG.test(f.name));
+  $('#combineWrap').classList.toggle('hidden', !(allImages && S.files.length>1));
+  $('#combineWrap').classList.toggle('flex', allImages && S.files.length>1);
+
+  // Photos always need the AI to be read; files with their own text do not.
+  const photos = S.files.filter(f=>IMG.test(f.name)).length;
+  const combine = $('#combine').checked && allImages && S.files.length>1;
+  const docs = combine ? 1 : S.files.length;
+  const est = docs*S.costs.index + photos*S.costs.ocr_per_page;
+  const textFiles = S.files.length - photos;
+  $('#costHint').innerHTML = `About <b>${est}</b> token${est===1?'':'s'}`
+    + (textFiles ? ` · ${textFiles} file${textFiles===1?'':'s'} read on our server at no AI cost` : '')
+    + (photos ? ` · ${photos} photo${photos===1?'':'s'} need AI (${S.costs.ocr_per_page}/page)` : '')
+    + `. Scanned PDF pages cost ${S.costs.ocr_per_page} each.`;
+}
+$('#picked').addEventListener('click', e=>{
+  const b = e.target.closest('[data-drop]'); if(!b) return;
+  const keep = S.files.filter((_,i)=>i!==+b.dataset.drop);
+  setFiles(keep);
+  const dt = new DataTransfer(); keep.forEach(f=>dt.items.add(f)); input.files = dt.files;
+});
+$('#combine').addEventListener('change', ()=>setFiles(S.files));
+input.addEventListener('change', ()=>setFiles(input.files));
+['dragover','dragenter'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add('border-brand');}));
+['dragleave','drop'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.remove('border-brand');}));
+dz.addEventListener('drop',ev=>{ if(ev.dataTransfer.files.length){ setFiles(ev.dataTransfer.files); input.files = ev.dataTransfer.files; } });
+
+// ------------------------------------------------------------------ upload
+$('#addBtn').addEventListener('click', async ()=>{
+  if(!S.files.length) return;
+  const lim = S.limits || {};
+  const photos = S.files.filter(f=>IMG.test(f.name)).length;
+  const combine = $('#combine').checked && S.files.every(f=>IMG.test(f.name)) && S.files.length>1;
+  const docs = combine ? 1 : S.files.length;
+  const est = docs*S.costs.index + photos*S.costs.ocr_per_page;
+  if (window.TokenGate && !(await window.TokenGate.confirm('vault',{tokens:est,
+      note:'Files that already contain text are read on our server free of charge.'}))) return;
+
+  clearErr();
+  const fd = new FormData();
+  S.files.forEach(f=>fd.append('files',f));
+  if (combine) fd.append('combine','1');
+  $('#addBtn').disabled = true;
+  try{
+    const r = await fetch('/api/vault/add',{method:'POST',body:fd});
+    const d = await r.json().catch(()=>({error:'The server had trouble with those files.'}));
+    if(r.status===402){ if(window.LegalAILimit) window.LegalAILimit(d); throw new Error(d.message||'Not enough tokens'); }
+    if(!r.ok) throw new Error(d.message || d.error || 'Could not start that upload');
+    setFiles([]); input.value=''; $('#combine').checked=false;
+    S.batch = d.batch_id;
+    renderBatch(d);
+    poll();
+  }catch(e){ showErr(e.message); }
+  finally{ $('#addBtn').disabled = !S.files.length ? true : false; }
+});
+
+function poll(){
+  clearTimeout(S.poll);
+  S.poll = setTimeout(async ()=>{
+    if(!S.batch) return;
+    try{
+      const d = await (await fetch('/api/vault/status/'+S.batch)).json();
+      if(d.error) return;
+      renderBatch(d);
+      const waiting = d.items.some(i=>['queued','uploading','processing','ocr','indexing','ai'].includes(i.stage));
+      if (waiting || !d.finished) poll();
+      else { load(); loadExpiring(); loadUsage(); loadFolders(); }
+    }catch(_){ poll(); }
+  }, 1200);
+}
+
+const STAGE_ICON = { queued:'clock', uploading:'upload', processing:'cpu', ocr:'scan-eye',
+  indexing:'list-tree', ai:'sparkles', indexed:'check-circle-2', review:'clipboard-check',
+  duplicate:'copy', error:'alert-circle', skipped:'minus-circle' };
+
+function renderBatch(d){
+  const wrap = $('#batch');
+  if(!d.items || !d.items.length){ wrap.classList.add('hidden'); return; }
+  wrap.classList.remove('hidden');
+  $('#batchCount').textContent = `${d.done} of ${d.total} done` + (d.tokens_used ? ` · ${d.tokens_used} tokens` : '');
+
+  $('#batchItems').innerHTML = d.items.map(i=>{
+    if (i.stage==='duplicate') return dupCard(i);
+    const bad = i.stage==='error';
+    const done = ['review','indexed','skipped'].includes(i.stage);
+    const colour = bad ? 'text-rose-600' : done ? 'text-emerald-600' : 'text-brand';
+    return `<div class="rounded-xl border ${bad?'border-rose-200 bg-rose-50/50':'border-slate-200'} p-3">
+      <div class="flex items-center gap-3">
+        <i data-lucide="${STAGE_ICON[i.stage]||'file'}" class="w-4 h-4 ${colour} flex-shrink-0 ${['processing','ocr','indexing','ai'].includes(i.stage)?'animate-pulse':''}"></i>
+        <div class="min-w-0 flex-1">
+          <div class="text-sm font-medium truncate">${esc(i.name)}</div>
+          <div class="text-xs ${bad?'text-rose-600':'text-slate-500'} truncate">${esc(i.error || i.detail || i.label)}</div>
+        </div>
+        <span class="text-xs font-semibold ${colour} whitespace-nowrap">${esc(i.label)}</span>
+      </div>
+      ${!bad && !done ? `<div class="h-1 bg-slate-100 rounded-full mt-2 overflow-hidden"><div class="h-full brand-gradient transition-all" style="width:${i.percent}%"></div></div>` : ''}
+      ${bad ? `<div class="mt-2 flex flex-wrap gap-2">
+          <button data-retryfile="${i.idx}" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-brand">Try again</button>
+          <a href="/contact" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-brand">Contact support</a>
+        </div>` : ''}
+    </div>`;
+  }).join('');
+
+  // Anything filed and waiting for a name/folder check.
+  S.review = d.items.filter(i=>i.stage==='review' && i.doc).map(i=>i.doc);
+  renderReview();
+  icons();
+}
+
+// Already indexed — the four choices from the brief.
+function dupCard(i){
+  const e = i.existing || {};
+  return `<div class="rounded-xl border border-amber-200 bg-amber-50 p-3">
+    <div class="flex items-start gap-3">
+      <i data-lucide="copy" class="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0"></i>
+      <div class="min-w-0 flex-1">
+        <div class="text-sm font-medium truncate">${esc(i.name)}</div>
+        <div class="text-xs text-amber-800 mt-0.5">${i.similarity>=100?'This document is already indexed.':'This may be a new version of a document you already have.'}</div>
+        <div class="mt-2 rounded-lg bg-white/70 border border-amber-100 p-2 text-xs space-y-0.5">
+          <div class="font-semibold truncate">${esc(e.title||'')}</div>
+          <div class="text-slate-500">${esc(e.folder||'')} · v${e.version||1} · added ${fmtDate(e.created_at)}</div>
+          <div class="text-slate-500">Similarity <b>${i.similarity}%</b></div>
+        </div>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <a href="/api/vault/file/${esc(e.id)}" target="_blank" data-dup="open" data-idx="${i.idx}"
+             class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-brand">Open existing</a>
+          <button data-dup="version" data-idx="${i.idx}" class="text-xs px-2.5 py-1 rounded-lg brand-gradient text-white font-semibold">Upload as new version</button>
+          <button data-dup="replace" data-idx="${i.idx}" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-brand">Replace</button>
+          <button data-dup="cancel" data-idx="${i.idx}" class="text-xs px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:border-brand">Cancel</button>
+        </div>
+      </div>
+    </div></div>`;
+}
+
+$('#batchItems').addEventListener('click', async e=>{
+  const b = e.target.closest('[data-dup]'); if(!b) return;
+  const action = b.dataset.dup;
+  if (action==='open'){ await fetch(`/api/vault/resolve/${S.batch}/${b.dataset.idx}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'open'})}); poll(); return; }
+  e.preventDefault();
+  if (action==='replace' && !confirm('Replace the existing document with this one? The older copy will be removed.')) return;
+  await fetch(`/api/vault/resolve/${S.batch}/${b.dataset.idx}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+  poll();
+});
+
+// ------------------------------------------------------------------ review
+function renderReview(){
+  const w = $('#review');
+  if(!S.review.length){ w.classList.add('hidden'); return; }
+  w.classList.remove('hidden');
+  $('#reviewItems').innerHTML = S.review.map(d=>`
+    <div class="rounded-xl border border-slate-200 p-3" data-rev="${d.id}">
+      <div class="text-[11px] text-slate-400 truncate mb-2">${esc(d.orig_name||'')} · ${d.pages||1} page(s) ·
+        ${d.ocr_pages ? `${d.ocr_pages} read by AI` : 'read on our server, no AI charge'}${d.tokens_used?` · ${d.tokens_used} tokens`:''}</div>
+      <div class="grid sm:grid-cols-2 gap-2">
+        <label class="block"><span class="block text-[11px] font-medium text-slate-500 mb-1">Name</span>
+          <input data-f="title" value="${esc(d.title)}" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-brand" /></label>
+        <label class="block"><span class="block text-[11px] font-medium text-slate-500 mb-1">Folder</span>
+          <input data-f="folder" value="${esc(d.folder)}" list="folderList" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-brand" /></label>
+      </div>
+      <div class="mt-2 flex flex-wrap items-center gap-2">
+        <button data-approve="${d.id}" class="text-xs px-3 py-1.5 rounded-lg brand-gradient text-white font-semibold inline-flex items-center gap-1"><i data-lucide="check" class="w-3 h-3"></i> Save</button>
+        <a href="/api/vault/file/${d.id}" target="_blank" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 hover:border-brand">Preview</a>
+        <span class="text-[11px] text-slate-400">${esc(d.doc_type||'')}</span>
+      </div>
+    </div>`).join('');
+  icons();
+}
+$('#reviewItems').addEventListener('click', async e=>{
+  const b = e.target.closest('[data-approve]'); if(!b) return;
+  const row = b.closest('[data-rev]');
+  const body = {}; row.querySelectorAll('[data-f]').forEach(i=>body[i.dataset.f]=i.value.trim());
+  await fetch(`/api/vault/${b.dataset.approve}/approve`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  S.review = S.review.filter(d=>d.id!==b.dataset.approve);
+  renderReview(); load(); loadFolders();
+});
+$('#approveAll').addEventListener('click', async ()=>{
+  const rows = $$('#reviewItems [data-rev]');
+  for (const row of rows){
+    const body = {}; row.querySelectorAll('[data-f]').forEach(i=>body[i.dataset.f]=i.value.trim());
+    await fetch(`/api/vault/${row.dataset.rev}/approve`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  }
+  S.review = []; renderReview(); load(); loadFolders(); $('#batch').classList.add('hidden');
+});
+
+// ----------------------------------------------------------------- folders
+async function loadFolders(){
+  try{
+    const {items} = await (await fetch('/api/vault/folders')).json();
+    const tree = $('#folderTree');
+    tree.innerHTML = `<button data-folder="" class="w-full text-left px-2 py-1.5 rounded-lg text-sm ${!S.folder?'bg-violet-50 text-brand font-medium':'hover:bg-slate-50'}">All documents</button>`
+      + items.map(f=>`
+      <div class="group flex items-center gap-1" style="padding-left:${f.depth*10}px">
+        <button data-folder="${esc(f.path)}" class="flex-1 min-w-0 text-left px-2 py-1.5 rounded-lg text-sm truncate ${S.folder===f.path?'bg-violet-50 text-brand font-medium':'hover:bg-slate-50'}">
+          <i data-lucide="folder" class="w-3.5 h-3.5 inline-block mr-1 text-slate-400"></i>${esc(f.name)}
+          ${f.total?`<span class="text-slate-400 text-xs">${f.total}</span>`:''}
+        </button>
+        <button data-ren="${esc(f.path)}" title="Rename" class="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-brand p-1"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+        <button data-delf="${esc(f.path)}" title="Delete" class="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+      </div>`).join('');
+    let dl = document.getElementById('folderList');
+    if(!dl){ dl = document.createElement('datalist'); dl.id='folderList'; document.body.appendChild(dl); }
+    dl.innerHTML = items.map(f=>`<option value="${esc(f.path)}">`).join('');
+    icons();
+  }catch(_){}
+}
+$('#folderTree').addEventListener('click', async e=>{
+  const sel = e.target.closest('[data-folder]');
+  const ren = e.target.closest('[data-ren]');
+  const del = e.target.closest('[data-delf]');
+  if (ren){
+    const np = prompt('Rename folder', ren.dataset.ren); if(!np) return;
+    await fetch('/api/vault/folders',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:ren.dataset.ren,new_path:np})});
+    if (S.folder===ren.dataset.ren) S.folder = np;
+    loadFolders(); load(); return;
+  }
+  if (del){
+    if(!confirm(`Delete “${del.dataset.delf}”?\n\nDocuments inside it move to “Other” — nothing is deleted.`)) return;
+    await fetch('/api/vault/folders',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:del.dataset.delf})});
+    if (S.folder===del.dataset.delf) S.folder='';
+    loadFolders(); load(); return;
+  }
+  if (sel){ S.folder = sel.dataset.folder; loadFolders(); load(); }
+});
+$('#newFolder').addEventListener('click', async ()=>{
+  const p = prompt('New folder\n\nUse “/” for sub-folders, e.g. ABC Pvt Ltd/Agreements'); if(!p) return;
+  await fetch('/api/vault/folders',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({path:p})});
+  loadFolders();
+});
+
+// ------------------------------------------------------------------ browse
+let searchTimer;
+$('#q').addEventListener('input',()=>{ clearTimeout(searchTimer); searchTimer=setTimeout(load,300); });
+$('#typeFilter').addEventListener('change',load);
+$('#clientFilter').addEventListener('change',load);
+$('#archToggle').addEventListener('click',()=>{
+  S.archived=!S.archived;
+  $('#archToggle').classList.toggle('border-brand',S.archived);
+  $('#archToggle').classList.toggle('text-brand',S.archived);
+  load();
+});
+
+const SRC_BADGE = { text:['Read locally','bg-emerald-50 text-emerald-700'], ocr:['AI read','bg-violet-50 text-brand'],
+                    mixed:['Part AI read','bg-violet-50 text-brand'], none:['No text found','bg-slate-100 text-slate-500'] };
+
+function card(d){
+  const parties=(d.parties||[]).slice(0,2).join(', ');
+  const tags=(d.tags||[]).slice(0,3).map(t=>`<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px]">${esc(t)}</span>`).join(' ');
+  const expiry=d.expiry_date?`<div class="text-[11px] mt-1 ${new Date(d.expiry_date)<new Date()?'text-rose-600 font-semibold':'text-amber-600'}">Expires ${fmtDate(d.expiry_date)}</div>`:'';
+  const src = SRC_BADGE[d.text_source] || null;
+  return `<div class="rounded-2xl border ${d.status==='review'?'border-amber-200':'border-slate-200'} bg-white p-4 hover:border-brand/40 transition flex flex-col">
+    <div class="flex items-start justify-between gap-2">
+      <span class="text-[10px] font-semibold uppercase tracking-wide text-brand truncate">${esc(d.doc_type)}</span>
+      <div class="flex items-center gap-1 flex-shrink-0">
+        <button data-open="${d.id}" title="Details" class="text-slate-300 hover:text-brand"><i data-lucide="info" class="w-3.5 h-3.5"></i></button>
+        <a href="/api/vault/original/${d.id}" title="Download original" class="text-slate-300 hover:text-brand"><i data-lucide="download" class="w-3.5 h-3.5"></i></a>
+        <button data-del="${d.id}" title="Delete" class="text-slate-300 hover:text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+      </div>
+    </div>
+    <a href="/api/vault/file/${d.id}" target="_blank" class="mt-1 font-semibold text-sm leading-snug hover:text-brand">${esc(d.title)}</a>
+    <div class="text-xs text-slate-500 mt-1 truncate">${esc(d.folder)}${d.pages?' · '+d.pages+'p':''}${d.version>1?' · v'+d.version:''}</div>
+    ${parties?`<div class="text-xs text-slate-500 mt-1 truncate">${esc(parties)}</div>`:''}
+    ${d.doc_number?`<div class="text-[11px] text-slate-400 mt-0.5 truncate">No. ${esc(d.doc_number)}</div>`:''}
+    ${expiry}
+    <div class="mt-2 flex flex-wrap gap-1 items-center">${tags}
+      ${src?`<span class="px-1.5 py-0.5 rounded text-[10px] ${src[1]}">${src[0]}</span>`:''}
+      ${d.status==='review'?`<span class="px-1.5 py-0.5 rounded text-[10px] bg-amber-50 text-amber-700">Needs checking</span>`:''}
+    </div>
+  </div>`;
+}
+
+async function load(){
+  try{
+    const u=new URL('/api/vault/search',location.origin);
+    if($('#q').value.trim()) u.searchParams.set('q',$('#q').value.trim());
+    if(S.folder) u.searchParams.set('folder',S.folder);
+    if($('#typeFilter').value) u.searchParams.set('type',$('#typeFilter').value);
+    if($('#clientFilter').value) u.searchParams.set('client',$('#clientFilter').value);
+    if(S.archived) u.searchParams.set('archived','1');
+    const d=await (await fetch(u)).json();
+    $('#crumb').classList.toggle('hidden',!S.folder);
+    if(S.folder) $('#crumb').innerHTML = `<i data-lucide="folder-open" class="w-3 h-3 inline-block"></i> ${esc(S.folder)} · <a href="/api/vault/zip?folder=${encodeURIComponent(S.folder)}" class="text-brand hover:underline">download as ZIP</a>`;
+    $('#results').innerHTML = d.items.length ? d.items.map(card).join('')
+      : `<div class="col-span-full text-center text-sm text-slate-400 py-10">${S.archived?'Nothing archived.':'Nothing here yet — add your first document above.'}</div>`;
+    icons();
+  }catch(e){}
+}
+
+$('#results').addEventListener('click', async e=>{
+  const del=e.target.closest('[data-del]'), open=e.target.closest('[data-open]');
+  if(open){ e.preventDefault(); return openDrawer(open.dataset.open); }
+  if(!del) return;
+  e.preventDefault();
+  if(!confirm('Remove this document from the vault? The stored file is deleted too.')) return;
+  await fetch('/api/vault/'+del.dataset.del,{method:'DELETE'});
+  load(); loadExpiring(); loadUsage(); loadFolders();
+});
+
+// ------------------------------------------------------------------ drawer
+const META_ROWS = [['doc_type','Type'],['client','Client'],['doc_number','Document no.'],
+  ['case_number','Case no.'],['property_number','Property no.'],['amount','Amount'],
+  ['court','Court'],['issuer','Issued by'],['address','Address'],['issue_date','Issued'],
+  ['expiry_date','Expires'],['language','Language'],['orig_name','Original file'],
+  ['uploaded_by','Uploaded by']];
+
+async function openDrawer(id){
+  const d = await (await fetch('/api/vault/'+id)).json();
+  if(d.error) return showErr(d.error);
+  $('#dTitle').textContent = d.title;
+  const rows = META_ROWS.filter(([k])=>d[k]).map(([k,l])=>
+    `<div class="flex gap-3 py-1.5 border-b border-slate-50"><span class="text-slate-500 w-32 flex-shrink-0">${l}</span><span class="font-medium break-words">${esc(d[k])}</span></div>`).join('');
+  const parties=(d.parties||[]).join(', ');
+  $('#dBody').innerHTML = `
+    <div class="flex flex-wrap gap-2 mb-4">
+      <a href="/api/vault/file/${d.id}" target="_blank" class="text-xs px-3 py-2 rounded-lg border border-slate-200 hover:border-brand inline-flex items-center gap-1.5"><i data-lucide="eye" class="w-3.5 h-3.5"></i> View</a>
+      <a href="/api/vault/original/${d.id}" class="text-xs px-3 py-2 rounded-lg border border-slate-200 hover:border-brand inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5"></i> Original</a>
+      <a href="/api/vault/text/${d.id}" class="text-xs px-3 py-2 rounded-lg border border-slate-200 hover:border-brand inline-flex items-center gap-1.5"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Text</a>
+      <button data-arch="${d.id}" class="text-xs px-3 py-2 rounded-lg border border-slate-200 hover:border-brand inline-flex items-center gap-1.5"><i data-lucide="archive" class="w-3.5 h-3.5"></i> ${d.archived?'Restore':'Archive'}</button>
+      ${d.status==='error'||!d.keywords||!d.keywords.length?`<button data-retry="${d.id}" class="text-xs px-3 py-2 rounded-lg border border-slate-200 hover:border-brand inline-flex items-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Retry AI filing</button>`:''}
+    </div>
+    <div class="rounded-xl border border-slate-200 p-3 mb-4">
+      <div class="text-xs font-semibold text-slate-500 mb-2">Edit</div>
+      <label class="block mb-2"><span class="block text-[11px] text-slate-500 mb-1">Name</span>
+        <input data-e="title" value="${esc(d.title)}" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-brand" /></label>
+      <label class="block mb-2"><span class="block text-[11px] text-slate-500 mb-1">Folder</span>
+        <input data-e="folder" value="${esc(d.folder)}" list="folderList" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-brand" /></label>
+      <div class="grid grid-cols-2 gap-2">
+        <label class="block"><span class="block text-[11px] text-slate-500 mb-1">Client</span>
+          <input data-e="client" value="${esc(d.client||'')}" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-brand" /></label>
+        <label class="block"><span class="block text-[11px] text-slate-500 mb-1">Expires</span>
+          <input data-e="expiry_date" type="date" value="${esc(d.expiry_date||'')}" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-brand" /></label>
+      </div>
+      <label class="block mt-2"><span class="block text-[11px] text-slate-500 mb-1">Tags (comma separated)</span>
+        <input data-e="tags" value="${esc((d.tags||[]).join(', '))}" class="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:border-brand" /></label>
+      <button data-save="${d.id}" class="mt-3 brand-gradient text-white text-xs font-semibold px-4 py-2 rounded-lg">Save changes</button>
+    </div>
+    <div class="text-sm">${rows}${parties?`<div class="flex gap-3 py-1.5 border-b border-slate-50"><span class="text-slate-500 w-32 flex-shrink-0">Parties</span><span class="font-medium">${esc(parties)}</span></div>`:''}</div>
+    <div class="mt-4"><div class="text-xs font-semibold text-slate-500 mb-2">Versions</div>
+      ${(d.versions||[]).map(v=>`<div class="flex items-center justify-between text-xs py-1.5 border-b border-slate-50">
+        <a href="/api/vault/file/${v.id}" target="_blank" class="truncate hover:text-brand">v${v.version} · ${esc(v.title)}</a>
+        <span class="text-slate-400 whitespace-nowrap ml-2">${fmtWhen(v.created_at)}</span></div>`).join('')}
+    </div>
+    <div class="mt-4"><div class="text-xs font-semibold text-slate-500 mb-2">Activity</div>
+      ${(d.audit||[]).map(a=>`<div class="flex items-center justify-between text-xs py-1 text-slate-500">
+        <span class="capitalize">${esc(a.action)} <span class="text-slate-400">${esc(a.detail||'')}</span></span>
+        <span class="whitespace-nowrap ml-2">${fmtWhen(a.created_at)}</span></div>`).join('') || '<p class="text-xs text-slate-400">No activity yet.</p>'}
+    </div>`;
+  $('#drawer').classList.remove('hidden');
+  icons();
+}
+$('#drawer').addEventListener('click', async e=>{
+  if(e.target.closest('[data-close]')) return $('#drawer').classList.add('hidden');
+  const save=e.target.closest('[data-save]'), arch=e.target.closest('[data-arch]'), retry=e.target.closest('[data-retry]');
+  if(save){
+    const body={}; $$('#dBody [data-e]').forEach(i=>{
+      body[i.dataset.e] = i.dataset.e==='tags' ? i.value.split(',').map(s=>s.trim()).filter(Boolean) : i.value.trim();
+    });
+    await fetch('/api/vault/'+save.dataset.save,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    $('#drawer').classList.add('hidden'); load(); loadFolders(); loadExpiring();
+  }
+  if(arch){
+    await fetch(`/api/vault/${arch.dataset.arch}/archive`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({archived:!S.archived})});
+    $('#drawer').classList.add('hidden'); load(); loadUsage();
+  }
+  if(retry){
+    retry.disabled=true; retry.textContent='Working…';
+    const r=await fetch(`/api/vault/${retry.dataset.retry}/retry`,{method:'POST'});
+    const d=await r.json();
+    if(d.error){ showErr(d.message||d.error); } else { if(window.TokenGate) TokenGate.setBalance(d.balance); openDrawer(retry.dataset.retry); load(); }
+  }
+});
+
+// ------------------------------------------------------- expiring / usage / audit
+async function loadExpiring(){
+  try{
+    const {items}=await (await fetch('/api/vault/expiring')).json();
+    const w=$('#expiring');
+    if(!items.length){ w.classList.add('hidden'); w.innerHTML=''; return; }
+    w.innerHTML=`<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+      <div class="font-semibold text-sm text-amber-900 flex items-center gap-2 mb-2"><i data-lucide="bell-ring" class="w-4 h-4"></i> Renewals &amp; expiries</div>
+      <div class="space-y-1.5">`+items.map(i=>`
+        <div class="flex items-center justify-between gap-3 text-sm">
+          <a href="/api/vault/file/${i.id}" target="_blank" class="truncate hover:underline">${esc(i.title)}</a>
+          <span class="whitespace-nowrap text-xs font-semibold ${i.days_left<0?'text-rose-700':'text-amber-800'}">
+            ${i.days_left<0?('expired '+Math.abs(i.days_left)+'d ago'):('in '+i.days_left+' days')}</span>
+        </div>`).join('')+`</div></div>`;
+    w.classList.remove('hidden'); icons();
+  }catch(e){}
+}
+
+async function loadUsage(){
+  try{
+    const d = await (await fetch('/api/vault/limits')).json();
+    S.limits = d.limits; S.costs = d.costs;
+    const u = d.usage, l = d.limits;
+    const warn = v => v>=90 ? 'text-rose-600 font-semibold' : v>=75 ? 'text-amber-600' : '';
+    const dayPct = Math.round(u.uploads_today/l.max_uploads_per_day*100);
+    $('#usage').innerHTML = `
+      <span class="${warn(dayPct)}">Today: ${u.uploads_today}/${l.max_uploads_per_day} documents</span>
+      <span class="${warn(u.storage_pct)}">Storage: ${u.storage_mb} / ${l.max_storage_mb} MB</span>
+      <span>This month: ${u.uploads_this_month}/${l.max_uploads_per_month}</span>
+      <span>AI pages today: ${u.ai_pages_today}/${l.max_ai_pages_per_day}</span>`;
+  }catch(e){}
+}
+
+async function loadFacets(){
+  try{
+    const d = await (await fetch('/api/vault/facets')).json();
+    const fill=(sel,items,label)=>{
+      const cur=$(sel).value;
+      $(sel).innerHTML = `<option value="">${label}</option>` + items.map(i=>`<option value="${esc(i.value)}">${esc(i.value)} (${i.count})</option>`).join('');
+      $(sel).value=cur;
+    };
+    fill('#typeFilter', d.types||[], 'All types');
+    fill('#clientFilter', d.clients||[], 'All clients');
+  }catch(e){}
+}
+
+$('#btnAudit').addEventListener('click', async ()=>{
+  const {items} = await (await fetch('/api/vault/audit')).json();
+  $('#auditBody').innerHTML = items.length ? items.map(a=>`
+    <div class="flex items-start justify-between gap-3 py-2 border-b border-slate-50">
+      <div class="min-w-0"><span class="capitalize font-medium">${esc(a.action)}</span>
+        <span class="text-slate-500"> ${esc(a.detail||'')}</span></div>
+      <span class="text-xs text-slate-400 whitespace-nowrap">${fmtWhen(a.created_at)}</span>
+    </div>`).join('') : '<p class="text-slate-400">No activity recorded yet.</p>';
+  $('#auditModal').classList.remove('hidden'); $('#auditModal').classList.add('flex'); icons();
+});
+$('#auditModal').addEventListener('click', e=>{
+  if(e.target.closest('[data-close-audit]')){ $('#auditModal').classList.add('hidden'); $('#auditModal').classList.remove('flex'); }
+});
+$('#btnZip').addEventListener('click', ()=>{
+  window.location.href = '/api/vault/zip' + (S.folder?('?folder='+encodeURIComponent(S.folder)):'');
+});
+
+loadUsage(); loadFolders(); loadFacets(); load(); loadExpiring();
+icons();
+</script>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name }} — Catalyst Legal AI{% endblock %}
+{% block content %}
+
+<div class="mb-6">
+  <a href="/" class="text-sm text-slate-500 hover:text-slate-700 inline-flex items-center gap-1.5 mb-2">
+    <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i> All projects
+  </a>
+  <div class="flex items-center gap-3">
+    <span class="inline-flex w-10 h-10 items-center justify-center rounded-md
+                 {% if client.kind == 'company' %}bg-violet-50 text-brand-dark{% elif client.kind == 'individual' %}bg-violet-50 text-violet-700{% else %}bg-slate-100 text-slate-500{% endif %}">
+      <i data-lucide="{% if client.kind == 'company' %}building-2{% elif client.kind == 'individual' %}user{% else %}folder{% endif %}" class="w-5 h-5"></i>
+    </span>
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-xl font-semibold tracking-tight">{{ client.name }}</h1>
+        <button id="rename-client" data-id="{{ client.client_id }}" data-name="{{ client.name }}"
+                title="Rename project" class="text-slate-400 hover:text-brand p-1 rounded-md hover:bg-slate-100">
+          <i data-lucide="pencil" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500">
+        {% if client.kind %}{{ client.kind|capitalize }} · {% endif %}Added {{ client.created_at }}
+      </p>
+    </div>
+  </div>
+</div>
+
+<section class="bg-white border border-slate-200 rounded-xl">
+  <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+    <h2 class="text-base font-semibold flex items-center gap-2">
+      <i data-lucide="folder-kanban" class="w-4 h-4 text-slate-500"></i> Matters
+    </h2>
+    <button id="new-matter-btn"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-brand text-white rounded-md hover:bg-brand-dark">
+      <i data-lucide="folder-plus" class="w-4 h-4"></i> New Matter
+    </button>
+  </div>
+
+  {% if matters and matters|length > 0 %}
+  <ul class="divide-y divide-slate-100">
+    {% for m in matters %}
+    <li class="px-5 py-3 hover:bg-slate-50 flex items-center justify-between">
+      <a href="/matter/{{ m.matter_id }}" class="flex items-center gap-3 min-w-0 flex-1">
+        <span class="inline-flex w-8 h-8 items-center justify-center rounded-md
+                     {% if m.matter_type == 'property' %}bg-amber-50 text-amber-700{% elif m.matter_type == 'contract' %}bg-violet-50 text-brand-dark{% else %}bg-slate-100 text-slate-500{% endif %}">
+          <i data-lucide="{% if m.matter_type == 'property' %}home{% elif m.matter_type == 'contract' %}file-signature{% else %}folder{% endif %}" class="w-4 h-4"></i>
+        </span>
+        <div class="min-w-0">
+          <div class="text-sm font-medium text-slate-800 truncate">{{ m.name }}</div>
+          <div class="text-xs text-slate-500 flex items-center gap-2">
+            <span class="px-1.5 py-0.5 rounded
+                         {% if m.status == 'open' %}bg-emerald-50 text-emerald-700{% else %}bg-slate-100 text-slate-600{% endif %}">
+              {{ m.status|capitalize }}
+            </span>
+            <span>{{ m.document_count }} doc{{ "s" if m.document_count != 1 else "" }}</span>
+            {% if m.high_risk_count and m.high_risk_count > 0 %}
+            <span class="text-red-600 inline-flex items-center gap-0.5">
+              <i data-lucide="alert-triangle" class="w-3 h-3"></i> {{ m.high_risk_count }} high
+            </span>
+            {% endif %}
+          </div>
+        </div>
+      </a>
+      {% if m.matter_id != "inbox" %}
+      <button class="delete-matter-btn text-slate-400 hover:text-red-600"
+              data-id="{{ m.matter_id }}" data-name="{{ m.name }}" title="Delete">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+      </button>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="p-10 text-center text-slate-500">
+    <div class="inline-flex w-10 h-10 items-center justify-center rounded-full bg-slate-100 mb-3">
+      <i data-lucide="folder-kanban" class="w-5 h-5"></i>
+    </div>
+    <p class="text-sm">No matters yet for this project.</p>
+  </div>
+  {% endif %}
+</section>
+
+{# ─────────────────────── New Matter Modal ─────────────────────── #}
+<div id="new-matter-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-30 p-4">
+  <div class="bg-white rounded-xl shadow-xl max-w-md w-full">
+    <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+      <h3 class="font-semibold flex items-center gap-2">
+        <i data-lucide="folder-plus" class="w-4 h-4 text-brand"></i> New Matter
+      </h3>
+      <button class="modal-close text-slate-400 hover:text-slate-600">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <form id="new-matter-form" class="px-5 py-4 space-y-4">
+      <input type="hidden" name="client_id" value="{{ client.client_id }}" />
+      <div>
+        <label class="block text-xs text-slate-600 mb-1">Matter name</label>
+        <input name="name" required
+               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-brand-light"
+               placeholder="e.g. Office Lease Renewal at MG Road" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-600 mb-1">Type</label>
+        <div class="flex gap-3">
+          <label class="flex items-center gap-1.5 text-sm cursor-pointer">
+            <input type="radio" name="matter_type" value="contract" checked>
+            <i data-lucide="file-signature" class="w-3.5 h-3.5"></i> Contract
+          </label>
+          <label class="flex items-center gap-1.5 text-sm cursor-pointer">
+            <input type="radio" name="matter_type" value="property">
+            <i data-lucide="home" class="w-3.5 h-3.5"></i> Property
+          </label>
+          <label class="flex items-center gap-1.5 text-sm cursor-pointer">
+            <input type="radio" name="matter_type" value="other">
+            <i data-lucide="folder" class="w-3.5 h-3.5"></i> Other
+          </label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" class="modal-close px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 rounded-md">Cancel</button>
+        <button type="submit" class="px-3 py-1.5 text-sm bg-brand text-white rounded-md hover:bg-brand-dark">Create</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/client.js') }}"></script>
+<script>
+  (function () {
+    var btn = document.getElementById('rename-client');
+    if (!btn) return;
+    btn.addEventListener('click', async function () {
+      var current = btn.dataset.name || '';
+      var name = prompt('Rename this project to:', current);
+      if (name === null) return;
+      name = name.trim();
+      if (!name || name === current) return;
+      try {
+        var r = await fetch('/api/clients/' + btn.dataset.id, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name })
+        });
+        var j = await r.json().catch(function () { return {}; });
+        if (!r.ok) throw new Error(j.error || 'Could not rename');
+        location.reload();
+      } catch (e) { alert(e.message); }
+    });
+  })();
+</script>
+{% endblock %}

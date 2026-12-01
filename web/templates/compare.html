@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+{% block title %}Compare — {{ matter.name }} — Catalyst LegalAI™{% endblock %}
+{% block content %}
+
+<div class="mb-6">
+  <div class="flex items-center gap-1.5 text-sm text-slate-500 mb-2 flex-wrap">
+    <a href="/" class="hover:text-slate-700">All projects</a>
+    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+    <a href="/client/{{ matter.client_id }}" class="hover:text-slate-700">{{ matter.client_name }}</a>
+    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+    <a href="/matter/{{ matter.matter_id }}" class="hover:text-slate-700">{{ matter.name }}</a>
+    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+    <span class="text-slate-700">Compare</span>
+  </div>
+  <h1 class="text-xl font-semibold tracking-tight flex items-center gap-2">
+    <i data-lucide="git-compare" class="w-5 h-5 text-brand"></i>
+    Compare versions
+  </h1>
+  <p class="text-xs text-slate-500 mt-1">
+    Pick two documents in this Matter — A is the baseline, B is the proposed change.
+  </p>
+</div>
+
+{# Picker form #}
+<form method="get" class="bg-white border border-slate-200 rounded-xl p-5 mb-6">
+  <div class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto] gap-3 items-end">
+    <div>
+      <label class="block text-xs text-slate-500 mb-1">A · Baseline</label>
+      <select name="a" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-brand-light bg-white">
+        <option value="">Choose a document…</option>
+        {% for d in documents %}
+        <option value="{{ d.doc_id }}" {% if a_doc and a_doc.doc_id == d.doc_id %}selected{% endif %}>
+          {{ d.original_filename }} ({{ d.document_type or "?" }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="text-slate-400 hidden md:flex items-end justify-center pb-2">
+      <i data-lucide="arrow-right" class="w-5 h-5"></i>
+    </div>
+    <div>
+      <label class="block text-xs text-slate-500 mb-1">B · Proposed</label>
+      <select name="b" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-brand-light bg-white">
+        <option value="">Choose a document…</option>
+        {% for d in documents %}
+        <option value="{{ d.doc_id }}" {% if b_doc and b_doc.doc_id == d.doc_id %}selected{% endif %}>
+          {{ d.original_filename }} ({{ d.document_type or "?" }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit"
+            class="inline-flex items-center gap-1.5 px-4 py-2 text-sm bg-brand text-white rounded-md hover:bg-brand-dark">
+      <i data-lucide="git-compare" class="w-4 h-4"></i> Compare
+    </button>
+  </div>
+</form>
+
+{% if error %}
+<div class="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
+  <i data-lucide="alert-triangle" class="w-5 h-5 text-red-700 mt-0.5"></i>
+  <div class="text-sm text-red-900">{{ error }}</div>
+</div>
+{% elif comparison %}
+
+{% macro favors_chip(favors) %}
+  {% if favors == "A" %}
+    <span class="text-xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">Favors A</span>
+  {% elif favors == "B" %}
+    <span class="text-xs px-1.5 py-0.5 rounded bg-violet-50 text-brand-dark">Favors B</span>
+  {% elif favors == "both" %}
+    <span class="text-xs px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Mutual</span>
+  {% else %}
+    <span class="text-xs px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">Neutral</span>
+  {% endif %}
+{% endmacro %}
+
+{% macro severity_chip(sev) %}
+  {% if sev == "High" %}
+    <span class="text-xs px-1.5 py-0.5 rounded bg-red-50 text-red-700">High</span>
+  {% elif sev == "Medium" %}
+    <span class="text-xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700">Medium</span>
+  {% else %}
+    <span class="text-xs px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Low</span>
+  {% endif %}
+{% endmacro %}
+
+{# Verdict + risk delta #}
+{% set risk_color_a = {
+  "Low":     ("bg-emerald-50", "text-emerald-700"),
+  "Medium":  ("bg-amber-50",   "text-amber-700"),
+  "High":    ("bg-red-50",     "text-red-700"),
+  "Unknown": ("bg-slate-50",   "text-slate-600"),
+}[comparison.risk_delta.a_level] %}
+{% set risk_color_b = {
+  "Low":     ("bg-emerald-50", "text-emerald-700"),
+  "Medium":  ("bg-amber-50",   "text-amber-700"),
+  "High":    ("bg-red-50",     "text-red-700"),
+  "Unknown": ("bg-slate-50",   "text-slate-600"),
+}[comparison.risk_delta.b_level] %}
+
+<div class="bg-white border border-slate-200 rounded-xl p-5 mb-6">
+  <h2 class="text-sm font-semibold text-slate-700 flex items-center gap-2 mb-3">
+    <i data-lucide="message-square-quote" class="w-4 h-4 text-slate-500"></i> Verdict
+  </h2>
+  <p class="text-slate-800 leading-relaxed">{{ comparison.verdict }}</p>
+
+  <div class="mt-4 grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] gap-4 items-center">
+    <div class="text-center">
+      <div class="text-xs text-slate-500 mb-1">A · Baseline</div>
+      <div class="font-medium text-slate-900 truncate">{{ comparison.a_filename }}</div>
+      <div class="mt-2 inline-block px-2 py-0.5 rounded {{ risk_color_a[0] }} {{ risk_color_a[1] }} text-xs font-semibold">
+        {{ comparison.risk_delta.a_level }} · {{ comparison.risk_delta.a_score }}/100
+      </div>
+    </div>
+    <div class="text-center">
+      {% if comparison.risk_delta.direction == "higher_in_b" %}
+        <div class="text-red-700 inline-flex items-center gap-1 text-sm font-semibold">
+          <i data-lucide="trending-up" class="w-4 h-4"></i> Risk increased
+        </div>
+      {% elif comparison.risk_delta.direction == "lower_in_b" %}
+        <div class="text-emerald-700 inline-flex items-center gap-1 text-sm font-semibold">
+          <i data-lucide="trending-down" class="w-4 h-4"></i> Risk decreased
+        </div>
+      {% else %}
+        <div class="text-slate-500 inline-flex items-center gap-1 text-sm font-semibold">
+          <i data-lucide="minus" class="w-4 h-4"></i> Risk unchanged
+        </div>
+      {% endif %}
+      <div class="text-xs text-slate-500 mt-1">{{ favors_chip(comparison.favors) }}</div>
+    </div>
+    <div class="text-center">
+      <div class="text-xs text-slate-500 mb-1">B · Proposed</div>
+      <div class="font-medium text-slate-900 truncate">{{ comparison.b_filename }}</div>
+      <div class="mt-2 inline-block px-2 py-0.5 rounded {{ risk_color_b[0] }} {{ risk_color_b[1] }} text-xs font-semibold">
+        {{ comparison.risk_delta.b_level }} · {{ comparison.risk_delta.b_score }}/100
+      </div>
+    </div>
+  </div>
+  <p class="text-xs text-slate-500 mt-3 pt-3 border-t border-slate-100">{{ comparison.risk_delta.rationale }}</p>
+</div>
+
+{# Three columns: Added / Removed / Modified #}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+
+  {# ADDED #}
+  <section class="bg-white border border-slate-200 rounded-xl">
+    <div class="px-4 py-3 border-b border-emerald-100 bg-emerald-50/40 flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-emerald-800 flex items-center gap-2">
+        <i data-lucide="plus-circle" class="w-4 h-4"></i> Added in B
+      </h3>
+      <span class="text-xs text-emerald-700 font-semibold">{{ comparison.added | length }}</span>
+    </div>
+    {% if comparison.added %}
+    <ul class="divide-y divide-slate-100">
+      {% for c in comparison.added %}
+      <li class="px-4 py-3">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <div class="font-medium text-slate-900">{{ c.name }}</div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            {{ severity_chip(c.severity) }}
+            {{ favors_chip(c.favors) }}
+          </div>
+        </div>
+        <p class="text-sm text-slate-700">{{ c.summary }}</p>
+        {% if c.excerpt %}
+        <blockquote class="mt-2 border-l-2 border-slate-300 pl-3 text-slate-600 italic text-xs">"{{ c.excerpt }}"</blockquote>
+        {% endif %}
+        {% if c.page_b %}<div class="mt-1 text-xs text-slate-400">B · p. {{ c.page_b }}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="px-4 py-6 text-center text-xs text-slate-500">No additions.</div>
+    {% endif %}
+  </section>
+
+  {# REMOVED #}
+  <section class="bg-white border border-slate-200 rounded-xl">
+    <div class="px-4 py-3 border-b border-red-100 bg-red-50/40 flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-red-800 flex items-center gap-2">
+        <i data-lucide="minus-circle" class="w-4 h-4"></i> Removed from A
+      </h3>
+      <span class="text-xs text-red-700 font-semibold">{{ comparison.removed | length }}</span>
+    </div>
+    {% if comparison.removed %}
+    <ul class="divide-y divide-slate-100">
+      {% for c in comparison.removed %}
+      <li class="px-4 py-3">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <div class="font-medium text-slate-900">{{ c.name }}</div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            {{ severity_chip(c.severity) }}
+            {{ favors_chip(c.favors) }}
+          </div>
+        </div>
+        <p class="text-sm text-slate-700">{{ c.summary }}</p>
+        {% if c.excerpt %}
+        <blockquote class="mt-2 border-l-2 border-slate-300 pl-3 text-slate-600 italic text-xs">"{{ c.excerpt }}"</blockquote>
+        {% endif %}
+        {% if c.page_a %}<div class="mt-1 text-xs text-slate-400">A · p. {{ c.page_a }}</div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="px-4 py-6 text-center text-xs text-slate-500">No removals.</div>
+    {% endif %}
+  </section>
+
+  {# MODIFIED #}
+  <section class="bg-white border border-slate-200 rounded-xl">
+    <div class="px-4 py-3 border-b border-amber-100 bg-amber-50/40 flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-amber-800 flex items-center gap-2">
+        <i data-lucide="git-merge" class="w-4 h-4"></i> Modified
+      </h3>
+      <span class="text-xs text-amber-700 font-semibold">{{ comparison.modified | length }}</span>
+    </div>
+    {% if comparison.modified %}
+    <ul class="divide-y divide-slate-100">
+      {% for c in comparison.modified %}
+      <li class="px-4 py-3">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <div class="font-medium text-slate-900">{{ c.name }}</div>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            {{ severity_chip(c.severity) }}
+            {{ favors_chip(c.favors) }}
+          </div>
+        </div>
+        <p class="text-sm text-slate-700 mb-2">{{ c.change_description }}</p>
+        {% if c.a_text or c.b_text %}
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          {% if c.a_text %}
+          <div class="border border-amber-100 bg-amber-50/30 rounded p-2">
+            <div class="text-amber-700 font-semibold mb-1">A {% if c.page_a %}· p. {{ c.page_a }}{% endif %}</div>
+            <div class="text-slate-700">{{ c.a_text }}</div>
+          </div>
+          {% endif %}
+          {% if c.b_text %}
+          <div class="border border-violet-100 bg-violet-50/30 rounded p-2">
+            <div class="text-brand-dark font-semibold mb-1">B {% if c.page_b %}· p. {{ c.page_b }}{% endif %}</div>
+            <div class="text-slate-700">{{ c.b_text }}</div>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="px-4 py-6 text-center text-xs text-slate-500">No modifications.</div>
+    {% endif %}
+  </section>
+</div>
+
+{# Financial + Date changes #}
+{% if comparison.financial_changes or comparison.date_changes or comparison.parties_changes %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+  {% if comparison.financial_changes %}
+  <section class="bg-white border border-slate-200 rounded-xl p-5">
+    <h3 class="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+      <i data-lucide="wallet" class="w-4 h-4 text-slate-500"></i> Financial changes
+    </h3>
+    <table class="w-full text-sm">
+      <thead class="text-xs text-slate-500 uppercase">
+        <tr>
+          <th class="text-left py-1 pr-2">Item</th>
+          <th class="text-left py-1 pr-2">A</th>
+          <th class="text-left py-1 pr-2">B</th>
+          <th class="text-left py-1">Change</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for f in comparison.financial_changes %}
+        <tr>
+          <td class="py-2 pr-2 text-slate-700">{{ f.label }}</td>
+          <td class="py-2 pr-2 text-slate-900">{{ f.a_value or "—" }}</td>
+          <td class="py-2 pr-2 text-slate-900 font-medium">{{ f.b_value or "—" }}</td>
+          <td class="py-2 text-slate-700">{{ f.delta_summary }} {{ favors_chip(f.favors) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {% if comparison.date_changes %}
+  <section class="bg-white border border-slate-200 rounded-xl p-5">
+    <h3 class="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+      <i data-lucide="calendar" class="w-4 h-4 text-slate-500"></i> Date changes
+    </h3>
+    <table class="w-full text-sm">
+      <thead class="text-xs text-slate-500 uppercase">
+        <tr>
+          <th class="text-left py-1 pr-2">Item</th>
+          <th class="text-left py-1 pr-2">A</th>
+          <th class="text-left py-1 pr-2">B</th>
+          <th class="text-left py-1">Change</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for d in comparison.date_changes %}
+        <tr>
+          <td class="py-2 pr-2 text-slate-700">{{ d.label }}</td>
+          <td class="py-2 pr-2 text-slate-900">{{ d.a_value or "—" }}</td>
+          <td class="py-2 pr-2 text-slate-900 font-medium">{{ d.b_value or "—" }}</td>
+          <td class="py-2 text-slate-700">{{ d.delta_summary }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+</div>
+
+{% if comparison.parties_changes %}
+<div class="bg-white border border-slate-200 rounded-xl p-5 mb-6">
+  <h3 class="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+    <i data-lucide="users" class="w-4 h-4 text-slate-500"></i> Party changes
+  </h3>
+  <ul class="text-sm text-slate-700 space-y-1">
+    {% for p in comparison.parties_changes %}
+    <li class="flex items-start gap-2"><i data-lucide="arrow-right" class="w-3.5 h-3.5 text-slate-400 mt-0.5"></i>{{ p }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endif %}
+
+{# Recommendations + questions #}
+{% if comparison.recommendations or comparison.recommended_questions %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  {% if comparison.recommendations %}
+  <div class="bg-white border border-slate-200 rounded-xl p-5">
+    <h3 class="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+      <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i> Recommendations
+    </h3>
+    <ul class="space-y-1.5 text-sm text-slate-700">
+      {% for r in comparison.recommendations %}
+      <li class="flex items-start gap-2"><i data-lucide="arrow-right" class="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0"></i>{{ r }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+  {% if comparison.recommended_questions %}
+  <div class="bg-white border border-slate-200 rounded-xl p-5">
+    <h3 class="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+      <i data-lucide="help-circle" class="w-4 h-4 text-brand"></i> Questions to ask
+    </h3>
+    <ul class="space-y-1.5 text-sm text-slate-700">
+      {% for q in comparison.recommended_questions %}
+      <li class="flex items-start gap-2"><i data-lucide="message-square" class="w-4 h-4 text-brand mt-0.5 flex-shrink-0"></i>{{ q }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if comparison.notes %}
+<p class="text-xs text-slate-500 mt-6">{{ comparison.notes }}</p>
+{% endif %}
+
+{% elif a_doc or b_doc %}
+<div class="bg-violet-50 border border-violet-200 rounded-lg p-6 text-center text-sm text-brand-dark">
+  Pick a document on both sides to run a comparison.
+</div>
+{% else %}
+<div class="bg-slate-50 border border-slate-200 rounded-lg p-10 text-center">
+  <div class="inline-flex w-10 h-10 items-center justify-center rounded-full bg-white text-slate-500 mb-3">
+    <i data-lucide="git-compare" class="w-5 h-5"></i>
+  </div>
+  <p class="text-sm text-slate-700 font-medium">Choose two documents above to compare</p>
+  <p class="text-xs text-slate-500 mt-1">First run takes a few seconds. Results are cached after.</p>
+</div>
+{% endif %}
+
+{% endblock %}

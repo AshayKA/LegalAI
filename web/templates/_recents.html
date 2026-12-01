@@ -1,0 +1,62 @@
+{% if recents and recents|length > 0 %}
+<table class="w-full text-sm">
+  <thead class="text-xs text-slate-500 uppercase tracking-wider bg-slate-50">
+    <tr>
+      <th class="text-left px-5 py-2.5">Document</th>
+      <th class="text-left px-3 py-2.5">Type</th>
+      <th class="text-left px-3 py-2.5">Risk</th>
+      <th class="text-left px-3 py-2.5">Pages</th>
+      <th class="text-left px-3 py-2.5">Status</th>
+      <th class="text-left px-3 py-2.5">Uploaded</th>
+      <th class="px-3 py-2.5"></th>
+    </tr>
+  </thead>
+  <tbody class="divide-y divide-slate-100">
+    {% for d in recents %}
+    <tr class="hover:bg-slate-50">
+      <td class="px-5 py-3">
+        <a href="/doc/{{ d.doc_id }}" class="font-medium text-slate-800 hover:text-brand-dark flex items-center gap-2">
+          <i data-lucide="file-text" class="w-4 h-4 text-slate-400"></i>
+          {{ d.original_filename }}
+        </a>
+      </td>
+      <td class="px-3 py-3 text-slate-600">{{ d.document_type or "—" }}</td>
+      <td class="px-3 py-3">
+        {% if d.risk_level == "High" %}
+          <span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded bg-red-50 text-red-700"><i data-lucide="alert-triangle" class="w-3 h-3"></i> High</span>
+        {% elif d.risk_level == "Medium" %}
+          <span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded bg-amber-50 text-amber-700"><i data-lucide="alert-circle" class="w-3 h-3"></i> Medium</span>
+        {% elif d.risk_level == "Low" %}
+          <span class="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700"><i data-lucide="shield-check" class="w-3 h-3"></i> Low</span>
+        {% else %}
+          <span class="text-slate-400 text-xs">—</span>
+        {% endif %}
+      </td>
+      <td class="px-3 py-3 text-slate-600">{{ d.total_pages or "—" }}</td>
+      <td class="px-3 py-3">
+        {% if d.status == "ready" %}
+          <span class="inline-flex items-center gap-1 text-xs text-emerald-700"><i data-lucide="check-circle" class="w-3 h-3"></i> Ready</span>
+        {% elif d.status == "error" %}
+          <span class="inline-flex items-center gap-1 text-xs text-red-700" title="{{ d.error or '' }}"><i data-lucide="alert-octagon" class="w-3 h-3"></i> Error</span>
+        {% else %}
+          <span class="inline-flex items-center gap-1 text-xs text-brand-dark"><i data-lucide="loader" class="w-3 h-3 animate-spin"></i> {{ d.status|capitalize }}</span>
+        {% endif %}
+      </td>
+      <td class="px-3 py-3 text-slate-500 text-xs">{{ d.uploaded_at }}</td>
+      <td class="px-3 py-3 text-right">
+        <button class="delete-btn text-slate-400 hover:text-red-600" data-doc="{{ d.doc_id }}" title="Delete">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="p-10 text-center text-slate-500">
+  <div class="inline-flex w-10 h-10 items-center justify-center rounded-full bg-slate-100 mb-3">
+    <i data-lucide="inbox" class="w-5 h-5"></i>
+  </div>
+  <p class="text-sm">No documents yet. Upload your first one above.</p>
+</div>
+{% endif %}

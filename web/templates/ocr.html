@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Image to Text — Catalyst LegalAI™{% endblock %}
+{% from "_rail.html" import rail %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold flex items-center gap-2">
+      <i data-lucide="scan-text" class="w-6 h-6 text-brand"></i> Image to Text
+    </h1>
+    <p class="text-slate-500 text-sm mt-1">Extract editable text from photos, scanned documents and even handwriting — in English, हिन्दी or ಕನ್ನಡ. Upload <b>one or more pages</b> and arrange them in order.</p>
+  </div>
+
+  <div id="oErr" class="hidden mb-5 rounded-xl bg-rose-50 border border-rose-100 text-rose-700 px-4 py-3 text-sm"></div>
+
+  <div class="grid lg:grid-cols-[1fr_300px] gap-5 items-start">
+   <div>
+
+  <!-- Upload -->
+  <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+    <label id="dropZone" for="fileInput"
+           class="block border-2 border-dashed border-slate-300 hover:border-brand-light rounded-xl p-8 text-center cursor-pointer transition">
+      <i data-lucide="image-up" class="w-8 h-8 text-brand inline-block"></i>
+      <p class="text-sm font-medium text-slate-700 mt-3">Drop images/PDF or click to choose — you can select several</p>
+      <p class="text-xs text-slate-500 mt-1">JPG, PNG, WEBP, TIFF or PDF · photos, scans &amp; handwriting</p>
+      <input id="fileInput" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif,.pdf" class="hidden" />
+    </label>
+
+    <!-- Selected pages (reorderable) -->
+    <div id="pagesWrap" class="hidden mt-4">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-semibold text-slate-600 uppercase tracking-wide">Pages in order</span>
+        <button id="clearPages" class="text-xs text-slate-400 hover:text-rose-600">Clear all</button>
+      </div>
+      <ul id="pageList" class="space-y-2"></ul>
+      <p class="text-[11px] text-slate-400 mt-2">Use the arrows to set the page order. The text is read top-to-bottom in this order.</p>
+    </div>
+
+    <button id="extractBtn" type="button" disabled
+            class="mt-4 brand-gradient text-white font-semibold px-6 py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 inline-flex items-center gap-2 disabled:opacity-50">
+      <i data-lucide="scan-text" class="w-4 h-4"></i> Extract text
+    </button>
+  </div>
+
+   </div>
+
+   {{ rail(
+      items=[
+        ('scan-text','Photos and scans','Snap a page or upload a scanned PDF'),
+        ('pen-line','Handwriting too','Neat handwritten notes are read as well'),
+        ('languages','Many languages','English, हिन्दी, ಕನ್ನಡ, தமிழ் and more'),
+        ('list-ordered','Multi-page','Add several pages and drag them into order'),
+        ('file-down','Export anywhere','Copy, or download as Word or PDF'),
+      ],
+      tip='Good lighting and a flat page make the biggest difference. A PDF that already has selectable text is read without AI, which is faster and cheaper.',
+      formats=['JPG','PNG','WEBP','TIFF','BMP','PDF'],
+      max_note='Charged per page that needs AI reading.') }}
+  </div>
+
+  <!-- Result -->
+  <section id="oResult" class="hidden mt-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+    <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
+      <h2 id="oResultTitle" class="font-bold">Extracted text</h2>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="oEdit" class="px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium inline-flex items-center gap-1.5"><i data-lucide="pencil" class="w-4 h-4"></i> Edit</button>
+        <button id="oCopy" class="px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium inline-flex items-center gap-1.5"><i data-lucide="copy" class="w-4 h-4"></i> Copy</button>
+        <button id="oPdf" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-slate-700"><i data-lucide="file-down" class="w-4 h-4"></i> PDF</button>
+        <button id="oDocx" class="px-3 py-2 rounded-xl brand-gradient text-white text-sm font-semibold inline-flex items-center gap-1.5"><i data-lucide="file-text" class="w-4 h-4"></i> Word</button>
+        <a href="/translate" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 hover:border-brand hover:text-brand"><i data-lucide="languages" class="w-4 h-4"></i> Translate</a>
+      </div>
+    </div>
+    <div id="oLowConf" class="hidden mb-3 text-xs text-rose-800 bg-rose-50 border border-rose-100 rounded-lg px-3 py-2 flex items-start gap-2">
+      <i data-lucide="alert-triangle" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+      <span><b>Please double-check this reading.</b> The handwriting/photo quality made it hard to read, so some words may be wrong. A sharper, well-lit, straight-on photo gives much better results.</span>
+    </div>
+    <div id="oLegend" class="hidden mb-3 text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 flex items-center gap-2">
+      <span class="inline-block w-3 h-3 rounded-sm" style="background:#fef3c7;border:1px solid #fcd34d"></span>
+      Highlighted words were unclear in the image — this is the AI's best guess. Please check and correct if needed.
+    </div>
+    <div id="oView" class="unc-view text-sm text-slate-800 leading-relaxed rounded-xl border border-slate-200 px-4 py-3 min-h-[10rem]"></div>
+    <textarea id="oOutput" rows="16" class="hidden w-full font-sans text-sm px-4 py-3 rounded-xl border border-slate-200 focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none leading-relaxed"></textarea>
+  </section>
+
+  <div id="busy" class="hidden fixed inset-0 bg-white/70 backdrop-blur-sm z-40 flex items-center justify-center">
+    <div class="text-center"><i data-lucide="loader" class="w-8 h-8 text-brand animate-spin mx-auto"></i><p class="mt-3 text-sm font-medium text-slate-600">Reading your pages…</p></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = s => document.querySelector(s);
+const S = { files: [], title: 'Extracted text' };
+const busy = on => { $('#busy').classList.toggle('hidden',!on); $('#busy').classList.toggle('flex',on); };
+const showErr = m => { const e=$('#oErr'); e.textContent=m; e.classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); };
+const clearErr = () => $('#oErr').classList.add('hidden');
+const esc = s => String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const dz=$('#dropZone'), input=$('#fileInput');
+const OK=/\.(jpe?g|png|webp|bmp|tif|tiff|gif|pdf)$/i;
+
+function addFiles(list){
+  for(const f of list){ if(OK.test(f.name)) S.files.push(f); }
+  renderPages();
+}
+input.addEventListener('change',()=>{ addFiles(input.files); input.value=''; });
+['dragover','dragenter'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add('border-brand');}));
+['dragleave','drop'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.remove('border-brand');}));
+dz.addEventListener('drop',ev=>{ if(ev.dataTransfer.files.length) addFiles(ev.dataTransfer.files); });
+$('#clearPages').addEventListener('click',()=>{ S.files=[]; renderPages(); });
+
+function renderPages(){
+  const wrap=$('#pagesWrap'), ul=$('#pageList');
+  $('#extractBtn').disabled = S.files.length===0;
+  if(!S.files.length){ wrap.classList.add('hidden'); ul.innerHTML=''; return; }
+  wrap.classList.remove('hidden');
+  ul.innerHTML = S.files.map((f,i)=>{
+    const isImg=/\.(jpe?g|png|webp|bmp|tif|tiff|gif)$/i.test(f.name);
+    const thumb = isImg
+      ? `<img src="${URL.createObjectURL(f)}" class="w-10 h-10 object-cover rounded-md border border-slate-200 flex-shrink-0" />`
+      : `<span class="w-10 h-10 rounded-md bg-slate-100 text-slate-500 flex items-center justify-center flex-shrink-0"><i data-lucide="file-text" class="w-4 h-4"></i></span>`;
+    return `<li class="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-2">
+      <span class="w-6 text-center text-xs font-semibold text-slate-400">${i+1}</span>
+      ${thumb}
+      <span class="flex-1 min-w-0 text-sm truncate">${esc(f.name)}</span>
+      <button data-act="up" data-i="${i}" ${i===0?'disabled':''} class="p-1 rounded text-slate-400 hover:text-brand disabled:opacity-30"><i data-lucide="chevron-up" class="w-4 h-4"></i></button>
+      <button data-act="down" data-i="${i}" ${i===S.files.length-1?'disabled':''} class="p-1 rounded text-slate-400 hover:text-brand disabled:opacity-30"><i data-lucide="chevron-down" class="w-4 h-4"></i></button>
+      <button data-act="del" data-i="${i}" class="p-1 rounded text-slate-400 hover:text-rose-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </li>`;
+  }).join('');
+  if(window.lucide) lucide.createIcons();
+}
+$('#pageList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]'); if(!b) return;
+  const i=+b.dataset.i, act=b.dataset.act;
+  if(act==='del'){ S.files.splice(i,1); }
+  else if(act==='up' && i>0){ [S.files[i-1],S.files[i]]=[S.files[i],S.files[i-1]]; }
+  else if(act==='down' && i<S.files.length-1){ [S.files[i+1],S.files[i]]=[S.files[i],S.files[i+1]]; }
+  renderPages();
+});
+
+$('#extractBtn').addEventListener('click', async ()=>{
+  if(!S.files.length) return;
+  // PDFs may hold several pages; estimate at least one page per file.
+  const pages = S.files.reduce((n,f)=> n + (/\.pdf$/i.test(f.name) ? 3 : 1), 0);
+  if(window.TokenGate && !(await window.TokenGate.confirm('ocr', {pages}))) return;
+  clearErr(); busy(true);
+  try{
+    const fd=new FormData();
+    S.files.forEach(f=>fd.append('files', f));
+    const r=await fetch('/api/ocr',{method:'POST',body:fd});
+    const d=await r.json();
+    if(r.status===402){ if(window.LegalAILimit) window.LegalAILimit(d); throw new Error(d.message||'Not enough tokens'); }
+    if(!r.ok||d.error){ throw new Error(d.error||'Extraction failed'); }
+    if(window.TokenGate) window.TokenGate.setBalance(d.balance);
+    S.title=d.title||'Extracted text';
+    $('#oResultTitle').textContent=S.title;
+    window.Uncertain.mount(d.text||'', { view:$('#oView'), textarea:$('#oOutput'), legend:$('#oLegend'), editBtn:$('#oEdit') });
+    // Low-confidence reading (usually handwriting or a low-resolution photo)
+    const lc=$('#oLowConf');
+    if(lc) lc.classList.toggle('hidden', !d.low_confidence);
+    $('#oResult').classList.remove('hidden');
+    $('#oResult').scrollIntoView({behavior:'smooth'});
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+});
+
+$('#oCopy').addEventListener('click', async ()=>{
+  try{ await navigator.clipboard.writeText($('#oOutput').value);
+    $('#oCopy').innerHTML='<i data-lucide="check" class="w-4 h-4"></i> Copied'; lucide.createIcons();
+    setTimeout(()=>{ $('#oCopy').innerHTML='<i data-lucide="copy" class="w-4 h-4"></i> Copy'; lucide.createIcons(); },1500);
+  }catch(e){}
+});
+async function download(fmt){
+  busy(true);
+  try{
+    const r=await fetch('/api/builder/download',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({doc_type:'Extracted text', language:'en', title:S.title, body:$('#oOutput').value, format:fmt})});
+    if(!r.ok) throw new Error('Download failed');
+    const blob=await r.blob(); const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url;
+    a.download=(S.title.replace(/[^A-Za-z0-9 _-]+/g,'').trim()||'extracted-text')+(fmt==='docx'?'.docx':'.pdf');
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+}
+$('#oPdf').addEventListener('click',()=>download('pdf'));
+$('#oDocx').addEventListener('click',()=>download('docx'));
+
+lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,69 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment / secrets
+.env
+.env.local
+.env.production
+.env.*.local
+*secret*
+*credentials*
+*.pem
+*.key
+
+# Logs
+*.log
+logs/
+
+# Local user data — NEVER commit. This folder holds customer accounts
+# (users.json: emails, phones, password hashes), usage/billing records and
+# every uploaded document, vault file, creative and dataset.
+data/*
+!data/.gitkeep
+
+# Server runbook: contains the admin password, server IP and SSH details.
+deploy/INFRA.md
+
+# Documentation build outputs (regenerate from sources)
+docs/output/*.pdf
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Temporary
+*.tmp
+*.temp
+tmp/
+temp/

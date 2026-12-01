@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Catalyst LegalAI™ — Understand Any Document in Minutes</title>
+  <meta name="description" content="AI-powered document intelligence. Analyze, summarize, compare and extract insights from contracts, agreements, HR policies, property records and more. 5 documents free." />
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['"Plus Jakarta Sans"','ui-sans-serif','system-ui','sans-serif'] },
+      colors: { brand:{DEFAULT:'#6f42c1',dark:'#5a32a3',light:'#8b5cf6'}, magenta:'#d6219e', ink:'#0f0a1e' },
+    }}}
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family:'Plus Jakarta Sans',sans-serif; }
+    .grad { background: linear-gradient(135deg,#d6219e 0%,#6f42c1 55%,#5a32a3 100%); }
+    .grad-text { background: linear-gradient(120deg,#d6219e,#6f42c1 60%,#8b5cf6); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+    .mesh { background:
+        radial-gradient(60% 50% at 15% 10%, rgba(214,33,158,.16), transparent 60%),
+        radial-gradient(50% 50% at 85% 0%, rgba(111,66,193,.20), transparent 60%),
+        radial-gradient(40% 40% at 70% 60%, rgba(139,92,246,.12), transparent 60%); }
+    .glass { background: rgba(255,255,255,.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .card-hover { transition: transform .25s ease, box-shadow .25s ease; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 24px 50px rgba(111,66,193,.15); }
+    .reveal { opacity:0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
+    .reveal.in { opacity:1; transform:none; }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+    .float { animation: float 6s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-white text-ink antialiased">
+
+  <!-- NAV -->
+  <header class="fixed top-0 inset-x-0 z-50">
+    <div class="glass border-b border-white/40">
+      <div class="max-w-7xl mx-auto px-5 sm:px-6 h-16 flex items-center justify-between">
+        <a href="#top" class="flex items-center gap-2"><img src="{{ url_for('static', filename='images/catalyst-logo.png') }}" alt="Catalyst LegalAI" class="h-8 w-auto" /></a>
+        <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+          <a href="#features" class="hover:text-brand transition">Features</a>
+          <a href="#how" class="hover:text-brand transition">How it works</a>
+          <a href="#pricing" class="hover:text-brand transition">Pricing</a>
+          <a href="#about" class="hover:text-brand transition">About</a>
+          <a href="#faq" class="hover:text-brand transition">FAQ</a>
+        </nav>
+        <div class="flex items-center gap-2">
+          {% if me %}
+          <a href="/" class="grad text-white px-3.5 sm:px-5 py-2 rounded-xl text-sm font-semibold shadow-lg shadow-brand/25 hover:opacity-95 transition inline-flex items-center gap-1.5">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Open app
+          </a>
+          {% else %}
+          <a href="/login" class="px-3 sm:px-4 py-2 text-sm font-semibold text-slate-700 hover:text-brand transition">Sign in</a>
+          <a href="/signup" class="grad text-white px-3.5 sm:px-4 py-2 rounded-xl text-sm font-semibold shadow-lg shadow-brand/25 hover:opacity-95 transition">Start free</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section id="top" class="relative mesh pt-32 pb-20 overflow-hidden">
+    <div class="max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-14 items-center">
+      <div>
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-violet-100 text-xs font-semibold text-brand shadow-sm">
+          <span class="w-1.5 h-1.5 rounded-full grad"></span> Powered by advanced AI
+        </span>
+        <h1 class="mt-5 text-4xl sm:text-6xl font-extrabold leading-[1.05] tracking-tight">
+          Understand any document <span class="grad-text">in minutes</span>
+        </h1>
+        <p class="mt-5 text-lg text-slate-600 max-w-xl">
+          Analyze, summarize, compare and extract insights from contracts, agreements, legal documents,
+          HR policies, property records and business paperwork — with advanced AI.
+          Save hours of manual review and decide with confidence.
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          {% if me %}
+          <a href="/" class="grad text-white px-6 py-3.5 rounded-2xl font-semibold shadow-xl shadow-brand/30 hover:opacity-95 transition inline-flex items-center gap-2">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Open the app
+          </a>
+          {% else %}
+          <a href="/signup" class="grad text-white px-6 py-3.5 rounded-2xl font-semibold shadow-xl shadow-brand/30 hover:opacity-95 transition inline-flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5"></i> Start free trial
+          </a>
+          {% endif %}
+          <a href="#how" class="px-6 py-3.5 rounded-2xl font-semibold text-slate-700 bg-white border border-slate-200 hover:border-brand hover:text-brand transition inline-flex items-center gap-2">
+            <i data-lucide="play-circle" class="w-5 h-5"></i> See how it works
+          </a>
+        </div>
+        <div class="mt-5 text-sm text-slate-500 flex items-center gap-2">
+          <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500"></i> 5 documents free · No credit card required
+        </div>
+      </div>
+
+      <!-- Product mockup -->
+      <div class="relative">
+        <div class="absolute -inset-6 grad opacity-20 blur-3xl rounded-[3rem]"></div>
+        <div class="relative bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden">
+          <div class="flex items-center gap-1.5 px-4 py-3 border-b border-slate-100 bg-slate-50/70">
+            <span class="w-3 h-3 rounded-full bg-rose-300"></span><span class="w-3 h-3 rounded-full bg-amber-300"></span><span class="w-3 h-3 rounded-full bg-emerald-300"></span>
+            <span class="ml-3 text-xs text-slate-400 font-medium">Service_Agreement.pdf</span>
+          </div>
+          <div class="p-5 grid grid-cols-5 gap-4">
+            <div class="col-span-2 rounded-2xl border border-slate-100 p-4 bg-gradient-to-b from-violet-50/60 to-white">
+              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Overall risk</div>
+              <div class="mt-3 flex items-center justify-center">
+                <div class="relative w-24 h-24">
+                  <svg viewBox="0 0 36 36" class="w-24 h-24 -rotate-90"><circle cx="18" cy="18" r="15.9" fill="none" stroke="#f1eefb" stroke-width="3.4"/><circle cx="18" cy="18" r="15.9" fill="none" stroke="url(#g)" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="72 100"/><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6219e"/><stop offset="1" stop-color="#6f42c1"/></linearGradient></defs></svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center"><span class="text-2xl font-extrabold">72</span><span class="text-[10px] font-semibold text-amber-500">MEDIUM</span></div>
+                </div>
+              </div>
+              <div class="mt-3 space-y-1.5">
+                <div class="flex items-center justify-between text-xs"><span class="text-slate-500">Liability</span><span class="font-semibold text-amber-500">Med</span></div>
+                <div class="flex items-center justify-between text-xs"><span class="text-slate-500">Payment</span><span class="font-semibold text-rose-500">High</span></div>
+                <div class="flex items-center justify-between text-xs"><span class="text-slate-500">Termination</span><span class="font-semibold text-emerald-500">Low</span></div>
+              </div>
+            </div>
+            <div class="col-span-3 space-y-3">
+              <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Key findings</div>
+              <div class="rounded-xl bg-rose-50 border border-rose-100 px-3 py-2 text-xs text-rose-700 flex items-start gap-2"><i data-lucide="alert-triangle" class="w-3.5 h-3.5 mt-0.5"></i> Payment terms shortened 30 → 15 days <span class="ml-auto text-rose-400">p.2</span></div>
+              <div class="rounded-xl bg-amber-50 border border-amber-100 px-3 py-2 text-xs text-amber-700 flex items-start gap-2"><i data-lucide="alert-circle" class="w-3.5 h-3.5 mt-0.5"></i> New 2%/month late-payment charge <span class="ml-auto text-amber-400">p.2</span></div>
+              <div class="mt-2 rounded-2xl border border-slate-100 p-3 bg-slate-50/60">
+                <div class="text-[11px] text-slate-400 mb-1">Ask AI</div>
+                <div class="text-xs text-slate-700 bg-white rounded-lg px-3 py-2 border border-slate-100">What changed in this version?</div>
+                <div class="mt-2 text-xs text-white grad rounded-lg px-3 py-2">Fee ₹25,000 → <b>₹30,000</b>, duration extended to 24 months <span class="underline decoration-white/50">[p. 2]</span>.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="hidden sm:block absolute -left-5 bottom-8 float bg-white rounded-2xl shadow-xl border border-slate-100 px-4 py-3 text-xs">
+          <div class="font-semibold flex items-center gap-1.5"><i data-lucide="clock" class="w-4 h-4 text-brand"></i> Under 2 minutes</div>
+          <div class="text-slate-400 mt-0.5">to a full report</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- THE TOOLKIT — every module in the product, as cards -->
+  <section id="features" class="max-w-7xl mx-auto px-6 pt-20 pb-4">
+    <div class="text-center max-w-2xl mx-auto reveal">
+      <span class="text-sm font-bold text-brand uppercase tracking-widest">The complete toolkit</span>
+      <h2 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">Everything Catalyst does for your documents</h2>
+      <p class="mt-4 text-slate-600">Read, compare, draft, dictate, translate, digitise and file — all in one place, and your credits work across every tool.</p>
+    </div>
+
+    <div class="mt-12 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-5">
+      {% set tools = [
+        ('/', 'scan-search', 'Document Analyser', 'Upload a contract, notice or agreement and get a full risk report in minutes.'),
+        ('/catalystgpt', 'sparkles', 'CatalystGPT', 'Ask anything about legal, HR, property or business matters — or about your own files.'),
+        ('/contract-intelligence', 'git-compare-arrows', 'Compare', 'See exactly what changed between two versions, and validate the edits you asked for.'),
+        ('/ai-document-builder', 'file-pen-line', 'Document Builder', 'Answer a few questions and let AI draft it — English, हिन्दी and ಕನ್ನಡ.'),
+        ('/voice-to-document', 'mic', 'Voice to Document', 'Speak naturally in seven Indian languages and get a professional document back.'),
+        ('/data-analyst', 'bar-chart-3', 'Data Analyst', 'Upload a spreadsheet and ask in plain English — get answers, tables and charts.'),
+        ('/translate', 'languages', 'Translate', 'Translate documents, scans and handwriting, shown side by side with the original.'),
+        ('/image-to-text', 'scan-text', 'Image to Text', 'Pull clean, editable text out of photos, scans and handwritten pages.'),
+        ('/document-clone', 'copy-plus', 'Document Clone', 'Recreate a document’s exact layout as an editable Word, PDF or HTML file.'),
+        ('/vault', 'archive', 'Document Vault', 'Upload anything — we read, name, file and index it so you can find it again.') ] %}
+      {% for href, icon, title, desc in tools %}
+      <a href="{{ href if me else '/signup' }}"
+         class="reveal card-hover group rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm flex flex-col">
+        <span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl grad text-white flex items-center justify-center flex-shrink-0">
+          <i data-lucide="{{ icon }}" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        </span>
+        <h3 class="mt-3 sm:mt-4 font-bold text-sm leading-snug group-hover:text-brand transition">{{ title }}</h3>
+        <p class="mt-1.5 sm:mt-2 text-xs text-slate-600 leading-relaxed flex-1">{{ desc }}</p>
+        <span class="mt-3 text-xs font-semibold text-brand opacity-0 group-hover:opacity-100 transition inline-flex items-center gap-1">
+          {{ 'Open' if me else 'Try it free' }} <i data-lucide="arrow-right" class="w-3 h-3"></i>
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- DIGITAL ASSOCIATE / FEATURE CHECKLIST -->
+  <section id="capabilities" class="max-w-7xl mx-auto px-6 py-20">
+    <div class="text-center max-w-2xl mx-auto reveal">
+      <span class="text-sm font-bold text-brand uppercase tracking-widest">Your digital document associate</span>
+      <h2 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">Review documents faster, with greater confidence</h2>
+      <p class="mt-4 text-slate-600">Whether you're a lawyer, business owner, HR professional, consultant or real-estate expert — the AI does the reading, so you can focus on deciding.</p>
+    </div>
+    <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {% set feats = [
+        ('file-text','Instant document summaries','Understand lengthy documents in seconds — the AI reads every page and gives you the gist.'),
+        ('shield-alert','Risk & compliance analysis','Spot potential risks, missing clauses and compliance concerns before they become problems.'),
+        ('list-checks','Key clause extraction','Automatically pull out critical clauses, obligations and deadlines you can’t afford to miss.'),
+        ('git-compare-arrows','Contract comparison','Compare two versions and see every difference — added, removed or changed — instantly.'),
+        ('clipboard-check','Obligation tracking','Know exactly what each party must do, and by when, at a single glance.'),
+        ('search','Intelligent search','Find key information without reading hundreds of pages — just ask a question.'),
+        ('sparkles','AI-powered insights','Get practical recommendations and suggested next actions, not just raw text.'),
+        ('message-circle','WhatsApp & email reports','Receive and share clear, easy-to-read reports wherever you work, on any device.') ] %}
+      {% for icon,label,desc in feats %}
+      <div class="reveal card-hover rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+        <span class="w-11 h-11 rounded-xl grad text-white flex items-center justify-center"><i data-lucide="{{ icon }}" class="w-5 h-5"></i></span>
+        <h3 class="mt-4 font-bold text-sm">{{ label }}</h3>
+        <p class="mt-2 text-xs text-slate-600 leading-relaxed">{{ desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- BUILT FOR EVERY INDUSTRY -->
+  <section class="bg-gradient-to-b from-violet-50/40 to-white py-20">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto reveal">
+        <span class="text-sm font-bold text-brand uppercase tracking-widest">Built for every industry</span>
+        <h2 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">One platform, every kind of document</h2>
+      </div>
+      <div class="mt-12 grid md:grid-cols-3 lg:grid-cols-5 gap-5">
+        {% set inds = [
+          ('scale','Legal Professionals','Review contracts, notices, agreements and case documents in minutes.'),
+          ('users','HR & Recruitment','Analyze employment contracts, offer letters, HR policies and compliance docs.'),
+          ('home','Real Estate','Review sale deeds, lease agreements, property contracts and legal records.'),
+          ('briefcase','Business & SMEs','Manage vendor agreements, purchase orders, partnerships and compliance.'),
+          ('building-2','Corporate Teams','Boost efficiency across legal, procurement, compliance, finance and ops.') ] %}
+        {% for icon,title,desc in inds %}
+        <div class="reveal card-hover rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+          <div class="w-11 h-11 rounded-xl grad text-white flex items-center justify-center"><i data-lucide="{{ icon }}" class="w-5 h-5"></i></div>
+          <h3 class="mt-4 font-bold text-sm">{{ title }}</h3>
+          <p class="mt-2 text-xs text-slate-600 leading-relaxed">{{ desc }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how" class="max-w-7xl mx-auto px-6 py-20">
+    <div class="text-center max-w-2xl mx-auto reveal">
+      <span class="text-sm font-bold text-brand uppercase tracking-widest">How it works</span>
+      <h2 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">From upload to insight in four steps</h2>
+      <p class="mt-3 text-slate-500">Average analysis time: <b class="text-brand">under 2 minutes</b></p>
+    </div>
+    <div class="mt-14 grid md:grid-cols-4 gap-8">
+      {% set steps = [
+        ('upload-cloud','Upload','Upload your document securely.'),
+        ('scan-search','Analyze','Our AI reviews and understands the content.'),
+        ('lightbulb','Discover','Identify risks, obligations, clauses and key insights instantly.'),
+        ('check-circle-2','Act','Download reports, share findings and decide with confidence.') ] %}
+      {% for icon,title,desc in steps %}
+      <div class="reveal text-center">
+        <div class="relative mx-auto w-16 h-16 rounded-2xl bg-white border border-violet-100 shadow-md flex items-center justify-center">
+          <i data-lucide="{{ icon }}" class="w-7 h-7 text-brand"></i>
+          <span class="absolute -top-2 -right-2 w-6 h-6 rounded-full grad text-white text-xs font-bold flex items-center justify-center shadow">{{ loop.index }}</span>
+        </div>
+        <h3 class="mt-5 font-bold">{{ title }}</h3>
+        <p class="mt-2 text-sm text-slate-600">{{ desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- WHY CHOOSE US -->
+  <section class="max-w-7xl mx-auto px-6 py-20">
+    <div class="text-center max-w-2xl mx-auto reveal">
+      <span class="text-sm font-bold text-brand uppercase tracking-widest">Why professionals choose us</span>
+      <h2 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">Work smarter, not harder</h2>
+    </div>
+    <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-5 gap-5">
+      {% set whys = [
+        ('timer','Save time','Cut document review time by up to 80%.'),
+        ('target','Improve accuracy','Never miss important clauses or obligations.'),
+        ('wallet','Reduce costs','Less dependency on slow manual reviews.'),
+        ('brain','Work smarter','Focus on decisions, not on reading.'),
+        ('folder-check','Stay organized','Keep all your documents secure and in one place.') ] %}
+      {% for icon,title,desc in whys %}
+      <div class="reveal rounded-2xl border border-slate-100 bg-white p-6 shadow-sm text-center">
+        <div class="w-11 h-11 rounded-xl grad text-white flex items-center justify-center mx-auto"><i data-lucide="{{ icon }}" class="w-5 h-5"></i></div>
+        <h3 class="mt-4 font-bold text-sm">{{ title }}</h3>
+        <p class="mt-2 text-xs text-slate-600">{{ desc }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- PRICING -->
+  <section id="pricing" class="bg-gradient-to-b from-violet-50/40 to-white py-20">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto reveal">
+        <span class="text-sm font-bold text-brand uppercase tracking-widest">Simple pricing</span>
+        <h2 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">Start free. Upgrade when you're ready.</h2>
+        <p class="mt-4 text-slate-600">Begin with 5 free documents — no card required. Upgrade anytime on WhatsApp.</p>
+      </div>
+      <div class="mt-12 grid lg:grid-cols-4 sm:grid-cols-2 gap-6">
+        {% set plans = [
+          ('Free Trial','₹0','',['5 documents free','AI summary','Risk analysis','Clause extraction'],'Start free','signup',false,false),
+          ('Professional','₹1,999','/month',['100 documents','AI review','Risk detection','Clause extraction','Email reports'],'Get started','wa',false,false),
+          ('Business','₹5,999','/month',['300 documents','Everything in Professional','Contract comparison','WhatsApp reports','Priority processing','Multi-user access'],'Get started','wa',true,false),
+          ('Enterprise','Custom','',['High-volume processing','Dedicated support','API access','Custom workflows','Enterprise security'],'Contact sales','wa',false,true)
+        ] %}
+        {% for name,price,per,items,cta,act,popular,ent in plans %}
+        <div class="relative rounded-3xl border {{ 'border-brand shadow-2xl shadow-brand/15 lg:scale-[1.03]' if popular else 'border-slate-100 shadow-sm' }} bg-white p-7 card-hover flex flex-col">
+          {% if popular %}<span class="absolute -top-3 left-1/2 -translate-x-1/2 grad text-white text-xs font-bold px-3 py-1 rounded-full shadow">MOST POPULAR</span>{% endif %}
+          <h3 class="text-lg font-bold">{{ name }}</h3>
+          <div class="mt-3 flex items-end gap-1"><span class="text-4xl font-extrabold {{ 'grad-text' if popular }}">{{ price }}</span><span class="text-sm text-slate-400 mb-1">{{ per }}</span></div>
+          <ul class="mt-6 space-y-2.5 text-sm flex-1">
+            {% for it in items %}<li class="flex items-start gap-2 text-slate-600"><i data-lucide="check" class="w-4 h-4 text-brand mt-0.5"></i> {{ it }}</li>{% endfor %}
+          </ul>
+          {% if act == 'signup' %}
+          <a href="/signup" class="mt-7 block text-center px-4 py-3 rounded-xl font-semibold grad text-white shadow-lg shadow-brand/25 hover:opacity-95">{{ cta }}</a>
+          {% elif wa_number %}
+          <a href="https://wa.me/{{ wa_number }}?text={{ ('Hi, I would like the ' ~ name ~ ' plan' ~ (' (' ~ price ~ per ~ ')' if price != 'Custom' else '') ~ ' on Catalyst LegalAI.') | urlencode }}" target="_blank" rel="noopener"
+             class="mt-7 flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold transition {{ 'grad text-white shadow-lg shadow-brand/25 hover:opacity-95' if popular else 'border-2 border-brand text-brand hover:bg-brand hover:text-white' }}">
+            <i data-lucide="message-circle" class="w-4 h-4"></i> {{ cta }}
+          </a>
+          {% else %}
+          <span class="mt-7 block text-center px-4 py-3 rounded-xl font-semibold bg-slate-100 text-slate-500">{{ cta }}</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- SECURITY -->
+  <section class="max-w-7xl mx-auto px-6 py-20">
+    <div class="grid lg:grid-cols-2 gap-10 items-center">
+      <div class="reveal">
+        <span class="text-sm font-bold text-brand uppercase tracking-widest">Security & privacy</span>
+        <h2 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">Your documents remain your property</h2>
+        <p class="mt-4 text-slate-600">We never use your documents to train public AI models. Confidentiality comes first — always.</p>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4 reveal">
+        {% for icon,label in [('lock','Encrypted storage'),('shield-check','Secure processing'),('user-cog','Role-based access'),('building-2','Enterprise-grade security'),('eye-off','Confidentiality first')] %}
+        <div class="flex items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+          <span class="w-10 h-10 rounded-xl bg-violet-50 text-brand flex items-center justify-center flex-shrink-0"><i data-lucide="{{ icon }}" class="w-5 h-5"></i></span>
+          <span class="font-semibold text-sm">{{ label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT US -->
+  <section id="about" class="max-w-7xl mx-auto px-6 py-20">
+    <div class="grid lg:grid-cols-2 gap-12 items-center">
+      <div class="reveal">
+        <span class="text-sm font-bold text-brand uppercase tracking-widest">About us</span>
+        <h2 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">Built to make documents effortless</h2>
+        <p class="mt-5 text-slate-600 leading-relaxed">
+          Catalyst LegalAI is built by <b>Catalyst Digi Solutions</b> — a team that believes nobody should
+          spend hours buried in dense paperwork. Lawyers, business owners, HR teams and everyday professionals
+          all deal with the same problem: documents that are long, complex and easy to misread.
+        </p>
+        <p class="mt-4 text-slate-600 leading-relaxed">
+          So we built a simple platform that does the reading for you. Upload any document and get a clear,
+          trustworthy answer in minutes — risks, key clauses, obligations and plain-language summaries —
+          so you can spend your time deciding, not deciphering. Our promise is simple: <b>powerful AI,
+          made genuinely easy to use, with your privacy protected at every step.</b>
+        </p>
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a href="/signup" class="grad text-white px-5 py-2.5 rounded-xl font-semibold shadow-lg shadow-brand/25 hover:opacity-95 transition inline-flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4"></i> Start free</a>
+          <a href="/contact" class="px-5 py-2.5 rounded-xl font-semibold text-slate-700 bg-white border border-slate-200 hover:border-brand hover:text-brand transition inline-flex items-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Talk to us</a>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4 reveal">
+        {% for icon,stat,label in [
+          ('clock','Under 2 min','Average time to a full report'),
+          ('shield-check','Private','Never used to train public AI'),
+          ('layers','Every industry','Legal, HR, real estate & business'),
+          ('heart-handshake','Made simple','No technical skills required') ] %}
+        <div class="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm card-hover">
+          <div class="w-11 h-11 rounded-xl grad text-white flex items-center justify-center"><i data-lucide="{{ icon }}" class="w-5 h-5"></i></div>
+          <div class="mt-4 text-lg font-extrabold">{{ stat }}</div>
+          <div class="mt-1 text-xs text-slate-500 leading-snug">{{ label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="bg-gradient-to-b from-violet-50/40 to-white py-20">
+    <div class="max-w-5xl mx-auto px-6">
+      <div class="text-center reveal">
+        <span class="text-sm font-bold text-brand uppercase tracking-widest">FAQ</span>
+        <h2 class="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight">Frequently asked questions</h2>
+      </div>
+      <div class="mt-10 grid md:grid-cols-2 gap-4 items-start">
+        {% set faqs = [
+          ('What types of documents can I upload?','Contracts, agreements, notices, policies, HR documents, legal records, property documents, compliance reports and more — PDF, Word and scanned images.'),
+          ('How long does document analysis take?','Most documents are analyzed in under two minutes.'),
+          ('Is my data secure?','Yes. All documents are encrypted and processed securely, and never used to train public AI models.'),
+          ('How do I upgrade or pay?','Start with 5 free documents. When you’re ready, upgrade in a few taps over WhatsApp — we’ll get you set up the same day.'),
+          ('Can teams collaborate?','Yes — Business and Enterprise plans support multiple users.'),
+          ('Do I need technical knowledge?','No. Simply upload your document and receive actionable insights.') ] %}
+        {% for q,a in faqs %}
+        <details class="group rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+          <summary class="flex items-center justify-between gap-3 cursor-pointer font-semibold list-none">{{ q }}<i data-lucide="chevron-down" class="w-5 h-5 text-slate-400 flex-shrink-0 group-open:rotate-180 transition"></i></summary>
+          <p class="mt-3 text-sm text-slate-600">{{ a }}</p>
+        </details>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA BAND -->
+  <section class="max-w-7xl mx-auto px-6 py-20">
+    <div class="grad rounded-[2.5rem] px-8 py-16 text-center text-white relative overflow-hidden">
+      <div class="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-white/10"></div>
+      <div class="absolute -left-10 -bottom-16 w-72 h-72 rounded-full bg-white/10"></div>
+      <h2 class="relative text-3xl sm:text-4xl font-extrabold">Stop reading documents.<br/>Start understanding them.</h2>
+      <p class="relative mt-3 text-white/85 max-w-xl mx-auto">Join professionals who use AI to review documents faster, reduce risks and make better decisions.</p>
+      <a href="{{ '/' if me else '/signup' }}" class="relative mt-8 inline-flex items-center gap-2 bg-white text-brand font-bold px-7 py-3.5 rounded-2xl shadow-xl hover:scale-105 transition">
+        <i data-lucide="sparkles" class="w-5 h-5"></i> {{ 'Open the app' if me else 'Start free trial' }}
+      </a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-100">
+    <div class="max-w-7xl mx-auto px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <img src="{{ url_for('static', filename='images/catalyst-logo.png') }}" alt="Catalyst" class="h-7 w-auto" />
+      <p class="text-xs text-slate-400 text-center">© 2026 Catalyst Digi Solutions · For informational purposes only — not a substitute for professional legal advice.</p>
+      <div class="flex items-center gap-5 text-sm text-slate-500">
+        <a href="/about" class="hover:text-brand">About</a>
+        <a href="/faq" class="hover:text-brand">FAQ</a>
+        <a href="/terms" class="hover:text-brand">Terms</a>
+        <a href="/privacy" class="hover:text-brand">Privacy</a>
+        <a href="/signup" class="hover:text-brand font-semibold">Get started</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    lucide.createIcons();
+    const io = new IntersectionObserver((es)=>{ es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }); }, { threshold: .12 });
+    document.querySelectorAll('.reveal').forEach((el,i)=>{ el.style.transitionDelay=(i%3*50)+'ms'; io.observe(el); });
+  </script>
+</body>
+</html>

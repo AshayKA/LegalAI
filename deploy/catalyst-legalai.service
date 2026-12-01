@@ -1,0 +1,26 @@
+# systemd unit — keeps the app running and restarts it on crash/reboot.
+# Install:
+#   sudo cp deploy/catalyst-legalai.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now catalyst-legalai
+#
+# Adjust User= and the paths below if you deploy somewhere other than
+# /home/ubuntu/LegalAI.
+
+[Unit]
+Description=Catalyst LegalAI (gunicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/LegalAI
+Environment="PATH=/home/ubuntu/LegalAI/.venv/bin"
+ExecStart=/home/ubuntu/LegalAI/.venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
+Restart=always
+RestartSec=3
+# Give in-flight analyses time to finish on stop/restart
+TimeoutStopSec=40
+
+[Install]
+WantedBy=multi-user.target

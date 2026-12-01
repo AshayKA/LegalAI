@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+{% block title %}Translate — Catalyst LegalAI™{% endblock %}
+{% from "_rail.html" import rail %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold flex items-center gap-2">
+      <i data-lucide="languages" class="w-6 h-6 text-brand"></i> Translate / Convert
+    </h1>
+    <p class="text-slate-500 text-sm mt-1">Convert a document or text between <b>English</b>, <b>हिन्दी</b> and <b>ಕನ್ನಡ</b> — keeping the meaning, names and numbers intact.</p>
+  </div>
+
+  <div id="tErr" class="hidden mb-5 rounded-xl bg-rose-50 border border-rose-100 text-rose-700 px-4 py-3 text-sm"></div>
+
+  <div class="grid lg:grid-cols-[1fr_300px] gap-5 items-start">
+   <div>
+  <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
+    <!-- Source toggle -->
+    <div>
+      <label class="block text-sm font-semibold text-slate-700 mb-2">What do you want to translate?</label>
+      <div class="inline-flex rounded-xl border border-slate-200 overflow-hidden text-sm">
+        <button type="button" class="src-tab px-4 py-2 font-medium" data-src="upload">Upload a file</button>
+        <button type="button" class="src-tab px-4 py-2 font-medium" data-src="text">Paste text</button>
+      </div>
+    </div>
+
+    <!-- Upload -->
+    <div id="srcUpload">
+      <label id="dropZone" for="fileInput"
+             class="block border-2 border-dashed border-slate-300 hover:border-brand-light rounded-xl p-7 text-center cursor-pointer transition">
+        <i data-lucide="file-up" class="w-7 h-7 text-brand inline-block"></i>
+        <p class="text-sm font-medium text-slate-700 mt-2">Drop a file or click to choose</p>
+        <p class="text-xs text-slate-500 mt-1">Image, scanned PDF, Word or text · photos &amp; handwriting supported</p>
+        <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.gif,.pdf,.docx,.doc,.txt" class="hidden" />
+      </label>
+      <div id="fileName" class="hidden mt-3 text-sm text-slate-600 flex items-center gap-2">
+        <i data-lucide="file" class="w-4 h-4 text-slate-400"></i> <span></span>
+      </div>
+    </div>
+
+    <!-- Paste text -->
+    <div id="srcText" class="hidden">
+      <textarea id="textInput" rows="8" placeholder="Paste or type the text you want to translate…"
+                class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none text-sm"></textarea>
+    </div>
+
+    <!-- Target language -->
+    <div>
+      <label class="block text-sm font-semibold text-slate-700 mb-2">Translate into</label>
+      <div class="inline-flex rounded-xl border border-slate-200 overflow-hidden">
+        {% for code,label in [('en','English'),('hi','हिन्दी'),('kn','ಕನ್ನಡ')] %}
+        <button type="button" class="lang-pill px-4 py-2 text-sm font-medium" data-lang="{{ code }}">{{ label }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button id="translateBtn" class="brand-gradient text-white font-semibold px-6 py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 inline-flex items-center gap-2 disabled:opacity-50">
+        <i data-lucide="languages" class="w-4 h-4"></i> Translate
+      </button>
+      <span class="text-xs text-slate-400">Longer documents may take a little longer.</span>
+    </div>
+  </div>
+
+   </div>
+
+   {{ rail(
+      items=[
+        ('file-text','Translate a document','PDF, Word, images and scans'),
+        ('scan-text','Reads handwriting','Photos and scanned pages go through AI OCR'),
+        ('shield-check','Names and numbers kept','Parties, amounts and dates stay exactly as written'),
+        ('columns-2','Compare side by side','Original and translation together, with edits'),
+      ],
+      tip='Upload a clear scan. Long documents are translated in parts and joined back together, so nothing is cut off.',
+      formats=['PDF','DOCX','TXT','JPG','PNG','WEBP','TIFF'],
+      max_note='Images and scanned PDFs are read with AI OCR first.') }}
+  </div>
+
+  <!-- Result -->
+  <section id="tResult" class="hidden mt-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+    <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
+      <h2 id="tResultTitle" class="font-bold">Translation</h2>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="tCompare" class="px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium inline-flex items-center gap-1.5"><i data-lucide="columns-2" class="w-4 h-4"></i> Side by side</button>
+        <button id="tSuggest" class="hidden px-3 py-2 rounded-xl text-brand hover:bg-violet-50 text-sm font-semibold inline-flex items-center gap-1.5"><i data-lucide="wand-sparkles" class="w-4 h-4"></i> Suggestions</button>
+        <button id="tEdit" class="px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium inline-flex items-center gap-1.5"><i data-lucide="pencil" class="w-4 h-4"></i> Edit</button>
+        <button id="tCopy" class="px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium inline-flex items-center gap-1.5"><i data-lucide="copy" class="w-4 h-4"></i> Copy</button>
+        <button id="tPdf" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-slate-700"><i data-lucide="file-down" class="w-4 h-4"></i> PDF</button>
+        <button id="tShare" type="button" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 hover:border-brand hover:text-brand"><i data-lucide="share-2" class="w-4 h-4"></i> Share</button>
+      </div>
+    </div>
+    <div id="tTruncated" class="hidden mb-3 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">The document was long, so only the first part was translated.</div>
+    <div id="tLegend" class="hidden mb-3 text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 flex items-center gap-2">
+      <span class="inline-block w-3 h-3 rounded-sm" style="background:#fef3c7;border:1px solid #fcd34d"></span>
+      Highlighted words were unclear in the original — this is the AI's best guess. Please check and correct if needed.
+    </div>
+    <!-- AI suggestions (edit mode) -->
+    <div id="tSuggestions" class="hidden mb-4 space-y-2"></div>
+
+    <!-- Single view -->
+    <div id="tSingle">
+      <div id="tView" class="unc-view text-sm text-slate-800 leading-relaxed rounded-xl border border-slate-200 px-4 py-3 min-h-[10rem]"></div>
+      <textarea id="tOutput" rows="16" class="hidden w-full font-sans text-sm px-4 py-3 rounded-xl border border-slate-200 focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none leading-relaxed"></textarea>
+    </div>
+
+    <!-- Side-by-side view -->
+    <div id="tSplit" class="hidden grid md:grid-cols-2 gap-4">
+      <div>
+        <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Original
+        </div>
+        <div id="tOrig" class="unc-view text-sm text-slate-600 leading-relaxed rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 h-[26rem] overflow-y-auto"></div>
+      </div>
+      <div>
+        <div class="text-xs font-semibold text-brand uppercase tracking-wide mb-1.5 flex items-center gap-1.5">
+          <i data-lucide="languages" class="w-3.5 h-3.5"></i> <span id="tSplitLang">Translation</span>
+        </div>
+        <div id="tTrans" class="unc-view text-sm text-slate-800 leading-relaxed rounded-xl border border-brand/30 px-4 py-3 h-[26rem] overflow-y-auto"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="busy" class="hidden fixed inset-0 bg-white/70 backdrop-blur-sm z-40 flex items-center justify-center">
+    <div class="text-center"><i data-lucide="loader" class="w-8 h-8 text-brand animate-spin mx-auto"></i><p class="mt-3 text-sm font-medium text-slate-600">Translating…</p></div>
+  </div>
+</div>
+
+<style>
+  .src-tab{ color:#64748b; } .src-tab.active{ background:#6f42c1; color:#fff; }
+  .lang-pill{ color:#64748b; } .lang-pill.active{ background:#6f42c1; color:#fff; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = s => document.querySelector(s);
+const S = { src:'upload', lang:'en', title:'Translation', file:null, original:'' };
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const busy = on => { $('#busy').classList.toggle('hidden',!on); $('#busy').classList.toggle('flex',on); };
+const showErr = m => { const e=$('#tErr'); e.textContent=m; e.classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); };
+const clearErr = () => $('#tErr').classList.add('hidden');
+
+// source toggle
+document.querySelectorAll('.src-tab').forEach(t=>t.addEventListener('click',()=>{
+  S.src=t.dataset.src;
+  document.querySelectorAll('.src-tab').forEach(x=>x.classList.toggle('active',x===t));
+  $('#srcUpload').classList.toggle('hidden', S.src!=='upload');
+  $('#srcText').classList.toggle('hidden', S.src!=='text');
+}));
+document.querySelector('.src-tab').classList.add('active');
+
+// file pick
+const dz=$('#dropZone'), input=$('#fileInput');
+function setFile(f){ S.file=f; $('#fileName').classList.remove('hidden'); $('#fileName').querySelector('span').textContent=f.name; }
+input.addEventListener('change',()=>{ if(input.files[0]) setFile(input.files[0]); });
+['dragover','dragenter'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add('border-brand');}));
+['dragleave','drop'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.remove('border-brand');}));
+dz.addEventListener('drop',ev=>{ if(ev.dataTransfer.files[0]) setFile(ev.dataTransfer.files[0]); });
+
+// language
+document.querySelectorAll('.lang-pill').forEach(p=>p.addEventListener('click',()=>{
+  S.lang=p.dataset.lang; document.querySelectorAll('.lang-pill').forEach(x=>x.classList.toggle('active',x===p));
+}));
+document.querySelector('.lang-pill').classList.add('active');
+
+$('#translateBtn').addEventListener('click', async ()=>{
+  clearErr();
+  let req, words = 500;
+  if(S.src==='upload'){
+    if(!S.file){ showErr('Please choose a file to translate.'); return; }
+    // Rough estimate before we can see the text: ~450 words per 100 KB of file.
+    words = Math.max(300, Math.round((S.file.size/1024) * 4.5));
+    const fd=new FormData(); fd.append('file', S.file); fd.append('target_lang', S.lang);
+    req={ body:fd };
+  } else {
+    const txt=$('#textInput').value.trim();
+    if(!txt){ showErr('Please paste some text to translate.'); return; }
+    words = txt.split(/\s+/).length;
+    req={ headers:{'Content-Type':'application/json'}, body:JSON.stringify({ text:txt, target_lang:S.lang }) };
+  }
+  if(window.TokenGate && !(await window.TokenGate.confirm('translate', {words}))) return;
+  busy(true);
+  try{
+    const r=await fetch('/api/translate', Object.assign({method:'POST'}, req));
+    // A server error returns an HTML page, not JSON — show something readable.
+    let d;
+    try { d = await r.json(); }
+    catch(_){
+      throw new Error(r.status===413
+        ? 'That file is too large. Please try a smaller image or PDF.'
+        : 'The server had trouble with that file. Please try again, or use a smaller/clearer file.');
+    }
+    if(r.status===402){ if(window.LegalAILimit) window.LegalAILimit(d); throw new Error(d.message||'Not enough tokens'); }
+    if(!r.ok||d.error){ throw new Error(d.error||'Translation failed'); }
+    if(window.TokenGate) window.TokenGate.setBalance(d.balance);
+    S.title=d.title||'Translation';
+    S.original=d.original||'';
+    $('#tResultTitle').textContent=S.title;
+    $('#tTruncated').classList.toggle('hidden', !d.truncated);
+    window.Uncertain.mount(d.translated||'', { view:$('#tView'), textarea:$('#tOutput'), legend:$('#tLegend'), editBtn:$('#tEdit') });
+    // reset the comparison / suggestions panels for the new result
+    $('#tSuggestions').classList.add('hidden'); $('#tSuggestions').innerHTML='';
+    showSplit(false);
+    $('#tResult').classList.remove('hidden');
+    $('#tResult').scrollIntoView({behavior:'smooth'});
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+});
+
+// ------------------------------------------------- side-by-side comparison
+const LANG_NAMES={en:'English',hi:'हिन्दी',kn:'ಕನ್ನಡ',ta:'தமிழ்',te:'తెలుగు',ml:'മലയാളം',mr:'मराठी'};
+function showSplit(on){
+  $('#tSplit').classList.toggle('hidden', !on);
+  $('#tSingle').classList.toggle('hidden', on);
+  const b=$('#tCompare');
+  b.innerHTML = on
+    ? '<i data-lucide="square" class="w-4 h-4"></i> Single view'
+    : '<i data-lucide="columns-2" class="w-4 h-4"></i> Side by side';
+  if(on){
+    $('#tOrig').textContent = S.original || '(original text unavailable)';
+    // keep the translated pane in step with any edits
+    $('#tTrans').textContent = $('#tOutput').value;
+    $('#tSplitLang').textContent = LANG_NAMES[S.lang]||'Translation';
+  }
+  if(window.lucide) lucide.createIcons();
+}
+$('#tCompare').addEventListener('click', ()=> showSplit($('#tSplit').classList.contains('hidden')));
+
+// Editing happens in the single-view pane. Clicking Edit while side-by-side is
+// open used to toggle a hidden textarea, so nothing appeared to happen — and any
+// suggestion applied to it was invisible too. Switch views first, in capture
+// phase so this runs before the handler Uncertain.mount installed.
+$('#tEdit').addEventListener('click', ()=>{
+  const splitOpen = !$('#tSplit').classList.contains('hidden');
+  const entering  = $('#tEdit').dataset.mode !== 'edit';
+  if (splitOpen && entering) showSplit(false);
+}, true);
+
+// ------------------------------------------------- suggestions while editing
+// The Suggestions button only appears in edit mode — that's where it's useful.
+const _origEditHandler = $('#tEdit');
+new MutationObserver(()=>{
+  const editing = $('#tEdit').dataset.mode === 'edit';
+  $('#tSuggest').classList.toggle('hidden', !editing);
+}).observe($('#tEdit'), {attributes:true, attributeFilter:['data-mode']});
+
+$('#tSuggest').addEventListener('click', async ()=>{
+  const text=$('#tOutput').value.trim();
+  if(!text){ showErr('Nothing to review yet.'); return; }
+  clearErr(); busy(true);
+  try{
+    const r=await fetch('/api/translate/review',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({translated:text, original:S.original||''})});
+    let d; try{ d=await r.json(); }catch(_){ throw new Error('Could not get suggestions right now.'); }
+    if(r.status===402){ if(window.LegalAILimit) window.LegalAILimit(d); throw new Error(d.message||'Not enough tokens'); }
+    if(!r.ok||d.error) throw new Error(d.error||'Could not get suggestions');
+    if(window.TokenGate) window.TokenGate.setBalance(d.balance);
+    renderSuggestions(d.suggestions||[], d.message||'');
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+});
+
+function renderSuggestions(list, note){
+  const wrap=$('#tSuggestions');
+  if(!list.length && note){
+    wrap.innerHTML='<div class="text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">'+esc(note)+'</div>';
+    wrap.classList.remove('hidden');
+    return;
+  }
+  if(!list.length){
+    wrap.innerHTML='<div class="text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2">Looks good — no changes suggested.</div>';
+    wrap.classList.remove('hidden'); return;
+  }
+  wrap.innerHTML='<div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Suggested improvements</div>'
+    + list.map((s,i)=>`
+      <div class="rounded-xl border border-violet-100 bg-violet-50/40 p-3" data-sug="${i}">
+        <div class="text-sm"><span class="line-through text-slate-400">${esc(s.original)}</span>
+          <span class="mx-1 text-slate-400">→</span><span class="font-semibold text-ink">${esc(s.suggestion)}</span></div>
+        ${s.reason?`<div class="text-xs text-slate-500 mt-1">${esc(s.reason)}</div>`:''}
+        <div class="mt-2 flex gap-2">
+          <button data-apply="${i}" class="px-3 py-1.5 rounded-lg brand-gradient text-white text-xs font-semibold">Apply</button>
+          <button data-skip="${i}" class="px-3 py-1.5 rounded-lg text-slate-500 hover:bg-white text-xs font-medium">Dismiss</button>
+        </div>
+      </div>`).join('');
+  wrap.classList.remove('hidden');
+  wrap._list=list;
+}
+$('#tSuggestions').addEventListener('click', e=>{
+  const ap=e.target.closest('[data-apply]'), sk=e.target.closest('[data-skip]');
+  const wrap=$('#tSuggestions');
+  if(ap){
+    const s=(wrap._list||[])[+ap.dataset.apply]; if(!s) return;
+    const ta=$('#tOutput');
+    if(ta.value.includes(s.original)){
+      ta.value=ta.value.replace(s.original, s.suggestion);
+      if(!$('#tSplit').classList.contains('hidden')) $('#tTrans').textContent=ta.value;
+    }
+    ap.closest('[data-sug]').remove();
+  } else if(sk){ sk.closest('[data-sug]').remove(); }
+});
+
+// ------------------------------------- click a word -> AI word suggestions
+// Matches the requested flow: click a word in the editor, a small ✨ appears,
+// clicking it opens a list of better wordings to pick from.
+const WORD_RE=/[\p{L}\p{M}\p{N}'’-]+/u;
+let wordSel=null;                      // {start,end,word}
+
+function wordAtCaret(ta){
+  const v=ta.value, pos=ta.selectionStart;
+  if(!v) return null;
+  let s=pos, e=pos;
+  while(s>0 && WORD_RE.test(v[s-1])) s--;
+  while(e<v.length && WORD_RE.test(v[e])) e++;
+  const w=v.slice(s,e).trim();
+  return w ? {start:s,end:e,word:w} : null;
+}
+function sentenceAround(v,i){
+  const s=Math.max(0, v.lastIndexOf('\n', i-1), v.lastIndexOf('.', i-1));
+  let e=v.indexOf('\n', i); const d=v.indexOf('.', i);
+  if(e<0||(d>=0&&d<e)) e=d;
+  return v.slice(s<0?0:s, e<0?v.length:e+1).trim();
+}
+
+const chip=document.createElement('button');
+chip.className='hidden fixed z-[60] w-8 h-8 rounded-full brand-gradient text-white shadow-lg items-center justify-center';
+chip.innerHTML='<i data-lucide="sparkles" class="w-4 h-4"></i>';
+document.body.appendChild(chip);
+
+const wbox=document.createElement('div');
+wbox.className='hidden fixed z-[61] w-64 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 text-sm overflow-hidden';
+document.body.appendChild(wbox);
+
+function hideWordUI(){ chip.classList.add('hidden'); chip.classList.remove('flex'); wbox.classList.add('hidden'); }
+document.addEventListener('click', e=>{
+  if(e.target!==chip && !chip.contains(e.target) && !wbox.contains(e.target) && e.target!==$('#tOutput')) hideWordUI();
+});
+
+$('#tOutput').addEventListener('click', ()=>{
+  const ta=$('#tOutput'); const sel=wordAtCaret(ta);
+  wbox.classList.add('hidden');
+  if(!sel){ hideWordUI(); return; }
+  wordSel=sel;
+  const r=ta.getBoundingClientRect();
+  chip.style.left=Math.min(r.right-44, r.left+16)+'px';
+  chip.style.top=(r.top+10)+'px';
+  chip.classList.remove('hidden'); chip.classList.add('flex');
+  if(window.lucide) lucide.createIcons();
+});
+
+chip.addEventListener('click', async e=>{
+  e.stopPropagation();
+  if(!wordSel) return;
+  const ta=$('#tOutput');
+  wbox.innerHTML='<div class="px-3 py-2 text-xs text-slate-400">Finding better wording…</div>';
+  wbox.style.left=chip.style.left; wbox.style.top=(parseFloat(chip.style.top)+40)+'px';
+  wbox.classList.remove('hidden');
+  try{
+    const r=await fetch('/api/translate/word',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({word:wordSel.word, context:sentenceAround(ta.value, wordSel.start)})});
+    const d=await r.json();
+    if(!r.ok||d.error) throw new Error(d.error||'No suggestions');
+    if(window.TokenGate) window.TokenGate.setBalance(d.balance);
+    if(!d.alternatives.length){ wbox.innerHTML='<div class="px-3 py-2 text-xs text-slate-400">No better wording found.</div>'; return; }
+    wbox.innerHTML='<div class="px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wide border-b border-slate-100">Replace “'+esc(wordSel.word)+'”</div>'
+      + d.alternatives.map((a,i)=>`<button data-alt="${i}" class="w-full text-left px-3 py-2 hover:bg-violet-50">
+          <div class="font-semibold text-ink">${esc(a.word)}</div>
+          ${a.note?`<div class="text-[11px] text-slate-500">${esc(a.note)}</div>`:''}
+        </button>`).join('');
+    wbox._alts=d.alternatives;
+  }catch(err){ wbox.innerHTML='<div class="px-3 py-2 text-xs text-rose-600">'+esc(err.message)+'</div>'; }
+});
+
+wbox.addEventListener('click', e=>{
+  const b=e.target.closest('[data-alt]'); if(!b||!wordSel) return;
+  const alt=(wbox._alts||[])[+b.dataset.alt]; if(!alt) return;
+  const ta=$('#tOutput');
+  ta.value = ta.value.slice(0,wordSel.start) + alt.word + ta.value.slice(wordSel.end);
+  if(!$('#tSplit').classList.contains('hidden')) $('#tTrans').textContent=ta.value;
+  hideWordUI();
+});
+
+$('#tCopy').addEventListener('click', async ()=>{
+  try{ await navigator.clipboard.writeText($('#tOutput').value);
+    $('#tCopy').innerHTML='<i data-lucide="check" class="w-4 h-4"></i> Copied'; lucide.createIcons();
+    setTimeout(()=>{ $('#tCopy').innerHTML='<i data-lucide="copy" class="w-4 h-4"></i> Copy'; lucide.createIcons(); },1500);
+  }catch(e){}
+});
+async function buildPdfBlob(){
+  const r=await fetch('/api/builder/download',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({doc_type:'Translation', language:S.lang, title:S.title, body:$('#tOutput').value, format:'pdf'})});
+  if(!r.ok) throw new Error('Could not prepare PDF');
+  return r.blob();
+}
+$('#tPdf').addEventListener('click', async ()=>{
+  busy(true);
+  try{
+    const blob=await buildPdfBlob(); const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download=(S.title.replace(/[^A-Za-z0-9 _-]+/g,'').trim()||'translation')+'.pdf';
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+});
+$('#tShare').addEventListener('click', async (e)=>{
+  e.stopPropagation();
+  busy(true);
+  let fileUrl=null;
+  try{ fileUrl=URL.createObjectURL(await buildPdfBlob()); }catch(_){}
+  busy(false);
+  window.CatalystShare.openMenu(e.currentTarget, {
+    shareTitle: S.title+' — Catalyst LegalAI',
+    shareText: 'Translated with Catalyst LegalAI.',
+    shareFile: fileUrl,
+    shareName: (S.title.replace(/[^A-Za-z0-9 _-]+/g,'').trim()||'translation')+'.pdf',
+  });
+});
+
+lucide.createIcons();
+</script>
+{% endblock %}

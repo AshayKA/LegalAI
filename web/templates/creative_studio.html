@@ -1,0 +1,407 @@
+{% extends "base.html" %}
+{% block title %}Creative Studio — Catalyst LegalAI™{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto">
+  <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold flex items-center gap-2">
+        <span class="w-9 h-9 rounded-xl brand-gradient text-white flex items-center justify-center flex-shrink-0">
+          <i data-lucide="wand-sparkles" class="w-5 h-5"></i></span>
+        Creative Studio
+      </h1>
+      <p class="text-slate-500 text-sm mt-1">Describe a post. The AI paints the scene — your real logos, photos, prices and disclaimer are placed exactly, then brand-checked.</p>
+    </div>
+    <a href="/brand-kit" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-600 hover:border-brand hover:text-brand inline-flex items-center gap-1.5">
+      <i data-lucide="palette" class="w-4 h-4"></i> Brand Kit</a>
+  </div>
+
+  <div id="cErr" class="hidden mb-4 rounded-xl bg-rose-50 border border-rose-100 text-rose-700 px-4 py-3 text-sm"></div>
+  <div id="cInfo" class="hidden mb-4 rounded-xl bg-amber-50 border border-amber-100 text-amber-800 px-4 py-3 text-sm"></div>
+
+  <!-- no brand yet -->
+  <div id="noBrand" class="hidden bg-white border border-slate-200 rounded-2xl p-8 text-center">
+    <span class="w-12 h-12 rounded-2xl bg-violet-50 text-brand inline-flex items-center justify-center"><i data-lucide="palette" class="w-6 h-6"></i></span>
+    <h2 class="mt-3 font-bold">First, set up your brand</h2>
+    <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">Upload your logos, a vehicle photo and your T&amp;C wording once. Every post after that is on-brand automatically.</p>
+    <a href="/brand-kit" class="mt-4 brand-gradient text-white text-sm font-semibold px-5 py-2.5 rounded-xl inline-flex items-center gap-1.5">
+      <i data-lucide="arrow-right" class="w-4 h-4"></i> Go to Brand Kit</a>
+  </div>
+
+  <div id="studio" class="hidden grid lg:grid-cols-[400px_1fr] gap-5 items-start">
+    <!-- ======================================================= composer -->
+    <div class="space-y-4">
+      <section class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="block col-span-2"><span class="text-xs font-medium text-slate-500">Brand</span>
+            <select id="brandSel" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand"></select></label>
+          <label class="block"><span class="text-xs font-medium text-slate-500">Vehicle photo</span>
+            <select id="vehSel" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand"></select></label>
+          <label class="block"><span class="text-xs font-medium text-slate-500">Outlet</span>
+            <select id="outSel" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand"></select></label>
+          <label class="block col-span-2"><span class="text-xs font-medium text-slate-500">Language of the words</span>
+            <select id="langSel" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand">
+              {% for code, name in langs.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+            </select></label>
+        </div>
+
+        <div class="mt-3">
+          <span class="text-xs font-medium text-slate-500">Format</span>
+          <div id="fmtChips" class="mt-1 flex flex-wrap gap-1.5">
+            {% for key, f in formats.items() %}
+            <button type="button" data-fmt="{{ key }}" class="fmt-chip px-2.5 py-1.5 rounded-lg border-2 text-xs {{ 'border-brand bg-violet-50 text-brand font-semibold' if key=='ig_square' else 'border-slate-200 bg-white hover:border-brand' }}">{{ f.label }}</button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <label class="block mt-3"><span class="text-xs font-medium text-slate-500">Describe the post</span>
+          <textarea id="prompt" rows="4" maxlength="1500" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20"
+                    placeholder="e.g. Diwali post for the Hyryder with a ₹50,000 exchange bonus till 31 Oct, premium festive night look, book a test drive"></textarea></label>
+        <div class="mt-1.5 flex flex-wrap gap-1.5">
+          {% for ex in ['Diwali offer post with exchange bonus', 'New model launch, premium showroom look', 'Free service camp this weekend, book now', 'Test drive invite, monsoon mood'] %}
+          <button type="button" class="ex-chip text-[11px] px-2 py-1 rounded-lg border border-slate-200 text-slate-500 hover:border-brand hover:text-brand">{{ ex }}</button>
+          {% endfor %}
+        </div>
+        <p class="mt-2 text-[11px] text-slate-400 inline-flex items-start gap-1"><i data-lucide="shield-check" class="w-3 h-3 mt-0.5 flex-shrink-0"></i>
+          Prices, offers and numbers appear only if you type them. Anything else is removed and asked about.</p>
+
+        <button id="planBtn" class="mt-3 w-full brand-gradient text-white text-sm font-semibold px-5 py-2.5 rounded-xl inline-flex items-center justify-center gap-1.5 disabled:opacity-60">
+          <i data-lucide="sparkles" class="w-4 h-4"></i> Plan my post <span class="font-normal opacity-80">· free</span></button>
+      </section>
+
+      <!-- plan -->
+      <section id="planCard" class="hidden bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-semibold">Your post plan</h2>
+          <span id="planAi" class="text-[11px] text-slate-400"></span>
+        </div>
+        <div id="planQs" class="space-y-1.5 mb-3"></div>
+        <div class="space-y-2.5">
+          {% for key, label, mx in [('headline','Headline',60), ('subheadline','Sub-headline',90), ('offer','Offer badge',70), ('cta','Button',30)] %}
+          <label class="block"><span class="text-[11px] font-medium text-slate-500">{{ label }}</span>
+            <input data-edit="{{ key }}" maxlength="{{ mx }}" class="mt-0.5 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand"></label>
+          {% endfor %}
+          <div><span class="text-[11px] font-medium text-slate-500">Disclaimer <span class="text-slate-400">(from your Brand Kit, word-for-word)</span></span>
+            <p id="planDisc" class="mt-0.5 text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2"></p></div>
+          <div><span class="text-[11px] font-medium text-slate-500">Background the AI will paint</span>
+            <p id="planScene" class="mt-0.5 text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2"></p></div>
+          <div>
+            <span class="text-[11px] font-medium text-slate-500">Layout</span>
+            <div class="mt-1 flex flex-wrap gap-1.5">
+              {% for key, label in [('classic','Classic'),('offer_top','Offer on top'),('bold','Big headline'),('minimal','Minimal')] %}
+              <button type="button" data-preset="{{ key }}" class="preset-chip px-2.5 py-1 rounded-lg border-2 border-slate-200 text-xs hover:border-brand">{{ label }}</button>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <div id="planNotes" class="mt-3 space-y-1"></div>
+        <button id="makeBtn" class="mt-3 w-full brand-gradient text-white text-sm font-semibold px-5 py-2.5 rounded-xl inline-flex items-center justify-center gap-1.5 disabled:opacity-60">
+          <i data-lucide="image" class="w-4 h-4"></i> Create post <span class="font-normal opacity-80">· {{ prices.new }} tokens</span></button>
+        <p class="mt-1.5 text-[11px] text-slate-400 text-center">Not charged if the AI background fails.</p>
+      </section>
+    </div>
+
+    <!-- ========================================================= result -->
+    <div class="space-y-4 min-w-0">
+      <section id="resultEmpty" class="bg-white border border-dashed border-slate-300 rounded-2xl p-10 text-center">
+        <span class="w-12 h-12 rounded-2xl bg-violet-50 text-brand inline-flex items-center justify-center"><i data-lucide="image" class="w-6 h-6"></i></span>
+        <p class="mt-3 text-sm font-medium text-slate-600">Your post appears here</p>
+        <p class="text-xs text-slate-400 mt-1">Then change the words, the format or the outlet without paying for a new AI image.</p>
+      </section>
+
+      <section id="busyCard" class="hidden bg-white border border-slate-200 rounded-2xl p-10 text-center">
+        <i data-lucide="loader" class="w-8 h-8 text-brand animate-spin mx-auto"></i>
+        <p id="busyText" class="mt-3 text-sm font-medium text-slate-600">Working…</p>
+        <p class="text-xs text-slate-400 mt-1">The AI background usually takes 10–20 seconds.</p>
+      </section>
+
+      <section id="result" class="hidden grid xl:grid-cols-[1fr_300px] gap-4 items-start">
+        <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="min-w-0"><div id="resTitle" class="text-sm font-semibold truncate"></div>
+              <div id="resMeta" class="text-[11px] text-slate-400"></div></div>
+            <div class="flex items-center gap-1.5">
+              <button data-dl="png" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-slate-700"><i data-lucide="download" class="w-3.5 h-3.5"></i> PNG</button>
+              <button data-dl="jpg" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold hover:border-brand">JPG</button>
+            </div>
+          </div>
+          <div class="rounded-xl bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:20px_20px] p-2 flex justify-center">
+            <img id="resImg" alt="Generated creative" class="max-h-[70vh] max-w-full rounded-lg shadow-md">
+          </div>
+          <div id="versions" class="mt-3 flex gap-2 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- brand check + actions -->
+        <div class="space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4">
+            <div class="flex items-center gap-3">
+              <div id="scoreRing" class="w-14 h-14 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"></div>
+              <div class="min-w-0"><div class="text-sm font-semibold">Brand Check</div>
+                <div id="verdict" class="text-xs font-semibold"></div></div>
+            </div>
+            <div id="checks" class="mt-3 space-y-1.5 max-h-72 overflow-y-auto pr-1"></div>
+            <p class="mt-2 text-[10px] text-slate-400">Automated check — not an approval by any manufacturer.</p>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-4">
+            <div>
+              <div class="text-xs font-semibold text-slate-700">Change the words <span class="font-normal text-slate-400">· {{ prices.render }} tokens, no AI image</span></div>
+              <div class="mt-2 space-y-1.5">
+                {% for key, label in [('headline','Headline'),('subheadline','Sub-headline'),('offer','Offer'),('cta','Button')] %}
+                <input data-redit="{{ key }}" placeholder="{{ label }}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:border-brand">
+                {% endfor %}
+                <button id="applyWords" class="w-full px-3 py-1.5 rounded-lg border-2 border-brand text-brand text-xs font-semibold hover:bg-violet-50">Apply</button>
+              </div>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-slate-700">Other sizes <span class="font-normal text-slate-400">· {{ prices.render }} tokens each</span></div>
+              <div id="reFmt" class="mt-2 flex flex-wrap gap-1.5">
+                {% for key, f in formats.items() %}<button data-refmt="{{ key }}" class="px-2 py-1 rounded-lg border border-slate-200 text-[11px] hover:border-brand">{{ f.label }}</button>{% endfor %}
+              </div>
+              <div class="mt-2 grid grid-cols-2 gap-1.5">
+                <button id="packFmt" class="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-semibold hover:border-brand">All 6 sizes</button>
+                <button id="packOut" class="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-semibold hover:border-brand">One per outlet</button>
+              </div>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-slate-700">Background <span class="font-normal text-slate-400">· {{ prices.scene }} tokens, uses AI</span></div>
+              <input id="sceneInstr" maxlength="200" placeholder="e.g. make it a sunset, add more lights" class="mt-2 w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs outline-none focus:border-brand">
+              <div class="mt-1.5 grid grid-cols-2 gap-1.5">
+                <button id="sceneEdit" class="px-2 py-1.5 rounded-lg border-2 border-brand text-brand text-[11px] font-semibold hover:bg-violet-50">Change background</button>
+                <button id="sceneNew" class="px-2 py-1.5 rounded-lg border border-slate-200 text-[11px] font-semibold hover:border-brand">Brand-new scene</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- library -->
+      <section class="bg-white border border-slate-200 rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold">Your creatives</h2>
+          <span id="libCount" class="text-[11px] text-slate-400"></span>
+        </div>
+        <div id="library" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const PRICES={{ prices|tojson }};
+const S={brands:[], fmt:'ig_square', preset:null, plan:null, creative:null, versions:[], cur:null, busy:false};
+
+const showErr=m=>{ const e=$('#cErr'); e.textContent=m; e.classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); };
+const clearErr=()=>{ $('#cErr').classList.add('hidden'); $('#cInfo').classList.add('hidden'); };
+const info=m=>{ const e=$('#cInfo'); e.textContent=m; e.classList.remove('hidden'); };
+async function api(url,opt){
+  const r=await fetch(url,opt); let d={}; try{ d=await r.json(); }catch(_){}
+  if(r.status===402){ if(window.LegalAILimit) window.LegalAILimit(d); throw new Error(d.message||'Not enough tokens'); }
+  if(!r.ok) throw new Error(d.message||d.error||'Something went wrong — please try again.');
+  return d;
+}
+const post=(url,body)=>api(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+async function gate(n){ return !window.TokenGate || await window.TokenGate.confirm('creative',{tokens:n}); }
+function busy(on,text){
+  S.busy=on; $('#busyText').textContent=text||'Working…';
+  $('#busyCard').classList.toggle('hidden',!on);
+  if(on){ $('#resultEmpty').classList.add('hidden'); }
+  else if(!S.cur) $('#resultEmpty').classList.remove('hidden');
+  $$('#planBtn,#makeBtn,#applyWords,#packFmt,#packOut,#sceneEdit,#sceneNew,[data-refmt]').forEach(b=>b.disabled=on);
+}
+
+// ------------------------------------------------------------- brands
+async function loadBrands(){
+  const {items}=await api('/api/creative/brands');
+  S.brands=items;
+  $('#noBrand').classList.toggle('hidden',items.length>0);
+  $('#studio').classList.toggle('hidden',items.length===0);
+  $('#studio').classList.toggle('grid',items.length>0);
+  $('#brandSel').innerHTML=items.map(b=>`<option value="${b.id}">${esc(b.name)}</option>`).join('');
+  fillBrand();
+}
+function brand(){ return S.brands.find(b=>b.id===$('#brandSel').value); }
+function fillBrand(){
+  const b=brand(); if(!b) return;
+  const vs=b.assets.filter(a=>a.kind==='vehicle');
+  $('#vehSel').innerHTML='<option value="">No vehicle</option>'+vs.map(v=>`<option value="${v.id}">${esc(v.label)}</option>`).join('');
+  if(vs.length) $('#vehSel').value=vs[0].id;
+  const os=b.data.outlets||[];
+  $('#outSel').innerHTML=(os.length?os.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join(''):'')+'<option value="none">No address strip</option>';
+  $('#packOut').disabled=os.length<2;
+  $('#packOut').title=os.length<2?'Add two or more outlets in Brand Kit':'';
+}
+$('#brandSel').addEventListener('change',()=>{ fillBrand(); S.plan=null; $('#planCard').classList.add('hidden'); });
+
+// --------------------------------------------------------- composer
+$$('.fmt-chip').forEach(b=>b.addEventListener('click',()=>{
+  S.fmt=b.dataset.fmt;
+  $$('.fmt-chip').forEach(x=>{ const on=x===b; x.classList.toggle('border-brand',on); x.classList.toggle('bg-violet-50',on);
+    x.classList.toggle('text-brand',on); x.classList.toggle('font-semibold',on); x.classList.toggle('border-slate-200',!on); x.classList.toggle('bg-white',!on); });
+}));
+$$('.ex-chip').forEach(b=>b.addEventListener('click',()=>{ $('#prompt').value=b.textContent.trim(); $('#prompt').focus(); }));
+function setPreset(p){ S.preset=p; $$('.preset-chip').forEach(x=>{ const on=x.dataset.preset===p;
+  x.classList.toggle('border-brand',on); x.classList.toggle('bg-violet-50',on); x.classList.toggle('text-brand',on); x.classList.toggle('border-slate-200',!on); }); }
+$$('.preset-chip').forEach(b=>b.addEventListener('click',()=>setPreset(b.dataset.preset)));
+
+$('#planBtn').addEventListener('click',async()=>{
+  clearErr();
+  const message=$('#prompt').value.trim();
+  if(message.length<4) return showErr('Describe the post you want first.');
+  const btn=$('#planBtn'); btn.disabled=true; btn.innerHTML='<i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Planning…'; lucide.createIcons();
+  try{
+    const d=await post('/api/creative/plan',{message, brand_id:$('#brandSel').value, vehicle_id:$('#vehSel').value||null,
+      format:S.fmt, language:$('#langSel').value});
+    S.plan=d; showPlan(d);
+  }catch(e){ showErr(e.message); }
+  finally{ btn.disabled=false; btn.innerHTML='<i data-lucide="sparkles" class="w-4 h-4"></i> Plan my post <span class="font-normal opacity-80">· free</span>'; lucide.createIcons(); }
+});
+function showPlan(d){
+  const b=d.brief;
+  ['headline','subheadline','offer','cta'].forEach(k=>{ const el=$(`[data-edit="${k}"]`); el.value=b[k]||''; el.dataset.orig=b[k]||''; });
+  $('#planDisc').textContent=b.disclaimer||'None needed for this post.';
+  $('#planScene').textContent=b.visual_direction||'Clean, modern backdrop';
+  setPreset(b.layout_preset||'classic');
+  $('#planAi').textContent=d.used_ai?'Written by AI · checked by Fact Lock':'Template copy · checked by Fact Lock';
+  $('#planQs').innerHTML=(d.questions||[]).map(q=>`<div class="rounded-lg bg-amber-50 border border-amber-100 px-3 py-2 text-xs text-amber-900 flex gap-1.5">
+      <i data-lucide="message-circle-question" class="w-3.5 h-3.5 flex-shrink-0 mt-0.5"></i><span>${esc(q.question)}</span></div>`).join('');
+  $('#planNotes').innerHTML=(d.notes||[]).map(n=>`<p class="text-[11px] text-slate-500 flex gap-1"><i data-lucide="info" class="w-3 h-3 flex-shrink-0 mt-0.5"></i>${esc(n)}</p>`).join('');
+  $('#planCard').classList.remove('hidden');
+  lucide.createIcons();
+  $('#planCard').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function planEdits(){
+  const e={};
+  ['headline','subheadline','offer','cta'].forEach(k=>{ const el=$(`[data-edit="${k}"]`); if(el.value.trim()!==(el.dataset.orig||'')) e[k]=el.value.trim(); });
+  if(S.preset) e.layout_preset=S.preset;
+  return e;
+}
+
+$('#makeBtn').addEventListener('click',async()=>{
+  if(!S.plan||S.busy) return;
+  clearErr();
+  if(!(await gate(PRICES.new))) return;
+  busy(true,'Painting the background and placing your brand…');
+  try{
+    const d=await post('/api/creative/generate',{plan_id:S.plan.plan_id, edits:planEdits(), format:S.fmt,
+      outlet_id:$('#outSel').value});
+    if(window.TokenGate) TokenGate.setBalance(d.balance);
+    if(d.scene_error) info(d.scene_error);
+    S.creative=d.creative_id; S.versions=[d.version]; showVersion(d.version); loadLibrary();
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+});
+
+// ----------------------------------------------------------- result
+const STATUS={passed:['check-circle-2','text-emerald-600'], needs_review:['alert-triangle','text-amber-600'],
+              failed:['x-circle','text-rose-600'], unable_to_verify:['help-circle','text-slate-400']};
+function showVersion(v){
+  S.cur=v;
+  $('#resultEmpty').classList.add('hidden'); $('#result').classList.remove('hidden');
+  $('#resImg').src=v.image+'?t='+encodeURIComponent(v.id);
+  $('#resTitle').textContent=v.brief.headline||'Creative';
+  $('#resMeta').textContent=`${v.format_label} · version ${v.version}${v.tokens?` · ${v.tokens} tokens`:''}`;
+  const r=v.report, sc=r.score==null?'–':r.score;
+  const col=r.verdict==='ready'?'#059669':r.verdict==='blocked'?'#e11d48':'#d97706';
+  $('#scoreRing').style.background=`conic-gradient(${col} ${(r.score||0)*3.6}deg,#f1f5f9 0)`;
+  $('#scoreRing').innerHTML=`<span class="w-11 h-11 rounded-full bg-white flex items-center justify-center" style="color:${col}">${sc}</span>`;
+  $('#verdict').textContent={ready:'Ready to publish',needs_review:'Needs a quick review',blocked:'Blocked — fix before publishing'}[r.verdict];
+  $('#verdict').style.color=col;
+  const order={failed:0,needs_review:1,unable_to_verify:2,passed:3};
+  $('#checks').innerHTML=[...r.checks].sort((a,b)=>order[a.status]-order[b.status]).map(c=>{
+    const [ic,cl]=STATUS[c.status];
+    return `<div class="flex gap-2 text-xs"><i data-lucide="${ic}" class="w-3.5 h-3.5 ${cl} flex-shrink-0 mt-0.5"></i>
+      <div class="min-w-0"><div class="font-medium text-slate-700">${esc(c.label)}${c.critical?' <span class="text-[10px] text-slate-400">· critical</span>':''}</div>
+      <div class="text-[11px] text-slate-500 leading-snug">${esc(c.detail)}</div></div></div>`; }).join('');
+  ['headline','subheadline','offer','cta'].forEach(k=>$(`[data-redit="${k}"]`).value=v.brief[k]||'');
+  renderVersions();
+  lucide.createIcons();
+}
+function renderVersions(){
+  $('#versions').innerHTML=S.versions.map(v=>`<button data-ver="${v.id}" class="flex-shrink-0 w-20 rounded-lg overflow-hidden border-2 ${S.cur&&S.cur.id===v.id?'border-brand':'border-transparent'} bg-slate-50">
+      <img src="${v.thumb}" alt="" class="w-full h-16 object-cover"><span class="block text-[10px] text-slate-500 py-0.5 truncate px-1">v${v.version} · ${esc(v.format_label)}</span></button>`).join('');
+}
+$('#versions').addEventListener('click',e=>{ const b=e.target.closest('[data-ver]'); if(b) showVersion(S.versions.find(v=>v.id===b.dataset.ver)); });
+function addVersions(list){ S.versions=[...list.slice().reverse(), ...S.versions]; showVersion(list[list.length-1]); loadLibrary(); }
+
+async function rerender(body, label, n){
+  clearErr(); if(!S.creative||S.busy) return;
+  if(!(await gate(n))) return;
+  busy(true,label);
+  try{ const d=await post(`/api/creative/${S.creative}/render`,Object.assign({from_version:S.cur.id},body));
+    if(window.TokenGate) TokenGate.setBalance(d.balance); addVersions([d.version]); }
+  catch(e){ showErr(e.message); } finally{ busy(false); }
+}
+$('#applyWords').addEventListener('click',()=>{
+  const e={}; ['headline','subheadline','offer','cta'].forEach(k=>{ const v=$(`[data-redit="${k}"]`).value.trim(); if(v!==(S.cur.brief[k]||'')) e[k]=v; });
+  if(!Object.keys(e).length) return info('Change some of the words first.');
+  rerender({edits:e, format:S.cur.format},'Updating the words…',PRICES.render);
+});
+$('#reFmt').addEventListener('click',e=>{ const b=e.target.closest('[data-refmt]'); if(b) rerender({format:b.dataset.refmt},'Re-sizing…',PRICES.render); });
+async function pack(body,label,n){
+  clearErr(); if(!S.creative||S.busy) return;
+  if(!(await gate(n))) return;
+  busy(true,label);
+  try{ const d=await post(`/api/creative/${S.creative}/pack`,body);
+    if(window.TokenGate) TokenGate.setBalance(d.balance); addVersions(d.versions); }
+  catch(e){ showErr(e.message); } finally{ busy(false); }
+}
+$('#packFmt').addEventListener('click',()=>pack({kind:'formats'},'Making all six sizes…',PRICES.render*6));
+$('#packOut').addEventListener('click',()=>{ const n=(brand().data.outlets||[]).length; pack({kind:'outlets'},`Making ${n} outlet versions…`,PRICES.render*n); });
+async function scene(instruction){
+  clearErr(); if(!S.creative||S.busy) return;
+  if(!(await gate(PRICES.scene))) return;
+  busy(true,instruction?'Changing the background…':'Painting a new background…');
+  try{ const d=await post(`/api/creative/${S.creative}/scene`,{instruction});
+    if(window.TokenGate) TokenGate.setBalance(d.balance); addVersions([d.version]); $('#sceneInstr').value=''; }
+  catch(e){ showErr(e.message); } finally{ busy(false); }
+}
+$('#sceneEdit').addEventListener('click',()=>{ const t=$('#sceneInstr').value.trim(); if(!t) return info('Say how the background should change, e.g. “make it a sunset”.'); scene(t); });
+$('#sceneNew').addEventListener('click',()=>scene(''));
+
+$$('[data-dl]').forEach(b=>b.addEventListener('click',async()=>{
+  if(!S.cur) return;
+  const fmt=b.dataset.dl; let url=`${S.cur.image}?dl=1&fmt=${fmt}`;
+  const r=await fetch(url);
+  if(r.status===409){
+    const d=await r.json();
+    const why=prompt(`${d.message}\n\nFix it, or type a reason to download anyway (it will be recorded):`);
+    if(!why||why.trim().length<5) return;
+    url+=`&override=${encodeURIComponent(why.trim())}`;
+  } else if(!r.ok) return showErr('Could not download that file.');
+  const a=document.createElement('a'); a.href=url; a.download=''; document.body.appendChild(a); a.click(); a.remove();
+}));
+
+// ---------------------------------------------------------- library
+async function loadLibrary(){
+  try{
+    const {items}=await api('/api/creative');
+    $('#libCount').textContent=items.length?`${items.length} saved`:'';
+    $('#library').innerHTML=items.length?items.map(c=>`<div class="group relative rounded-xl border border-slate-200 overflow-hidden ${S.creative===c.id?'ring-2 ring-brand':''}">
+        <button data-open="${c.id}" class="block w-full text-left">
+          <div class="h-28 bg-slate-100">${c.thumb?`<img src="${c.thumb}" alt="" class="w-full h-full object-cover">`:''}</div>
+          <div class="p-2"><div class="text-xs font-medium truncate">${esc(c.title)}</div>
+          <div class="text-[10px] text-slate-400">${c.versions} version${c.versions===1?'':'s'}</div></div></button>
+        <button data-del="${c.id}" title="Delete" class="absolute top-1.5 right-1.5 w-7 h-7 rounded-lg bg-white/90 text-slate-400 hover:text-rose-600 opacity-0 group-hover:opacity-100 focus:opacity-100 flex items-center justify-center"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+      </div>`).join(''):'<p class="col-span-full text-xs text-slate-400">Nothing yet — your posts will be saved here.</p>';
+    lucide.createIcons();
+  }catch(_){}
+}
+$('#library').addEventListener('click',async e=>{
+  const o=e.target.closest('[data-open]'), d=e.target.closest('[data-del]');
+  if(d){ if(!confirm('Delete this creative and all its versions?')) return;
+    try{ await api('/api/creative/'+d.dataset.del,{method:'DELETE'});
+      if(S.creative===d.dataset.del){ S.creative=null; S.cur=null; S.versions=[]; $('#result').classList.add('hidden'); $('#resultEmpty').classList.remove('hidden'); }
+      loadLibrary(); }catch(err){ showErr(err.message); } return; }
+  if(o){ try{ const c=await api('/api/creative/'+o.dataset.open);
+      if(c.brand_id && S.brands.some(b=>b.id===c.brand_id)){ $('#brandSel').value=c.brand_id; fillBrand(); }
+      S.creative=c.id; S.versions=c.versions; if(c.versions.length) showVersion(c.versions[0]); loadLibrary();
+      $('#result').scrollIntoView({behavior:'smooth',block:'start'}); }catch(err){ showErr(err.message); } }
+});
+
+loadBrands().then(loadLibrary).catch(e=>showErr(e.message));
+lucide.createIcons();
+</script>
+{% endblock %}

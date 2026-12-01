@@ -1,0 +1,36 @@
+{% if clients and clients|length > 0 %}
+<ul class="divide-y divide-slate-100">
+  {% for c in clients %}
+  <li class="px-5 py-3 hover:bg-slate-50 flex items-center justify-between">
+    <a href="/client/{{ c.client_id }}" class="flex items-center gap-3 min-w-0 flex-1">
+      <span class="inline-flex w-9 h-9 items-center justify-center rounded-md
+                   {% if c.kind == 'company' %}bg-violet-50 text-brand-dark{% elif c.kind == 'individual' %}bg-violet-50 text-violet-700{% else %}bg-slate-100 text-slate-500{% endif %}">
+        <i data-lucide="{% if c.kind == 'company' %}building-2{% elif c.kind == 'individual' %}user{% else %}folder{% endif %}" class="w-4 h-4"></i>
+      </span>
+      <div class="min-w-0">
+        <div class="text-sm font-medium text-slate-800 truncate">{{ c.name }}</div>
+        <div class="text-xs text-slate-500">
+          {{ c.matter_count }} matter{{ "s" if c.matter_count != 1 else "" }}
+          · {{ c.document_count }} document{{ "s" if c.document_count != 1 else "" }}
+        </div>
+      </div>
+    </a>
+    {% if c.client_id != "unassigned" %}
+    <button class="delete-client-btn text-slate-400 hover:text-red-600"
+            data-id="{{ c.client_id }}"
+            data-name="{{ c.name }}"
+            title="Delete project">
+      <i data-lucide="trash-2" class="w-4 h-4"></i>
+    </button>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="p-10 text-center text-slate-500">
+  <div class="inline-flex w-10 h-10 items-center justify-center rounded-full bg-slate-100 mb-3">
+    <i data-lucide="briefcase" class="w-5 h-5"></i>
+  </div>
+  <p class="text-sm">No projects yet. Add one to get started.</p>
+</div>
+{% endif %}

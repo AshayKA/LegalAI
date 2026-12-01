@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Create account · Catalyst LegalAI™</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .brand-gradient { background: linear-gradient(135deg, #d6219e 0%, #6f42c1 55%, #5a32a3 100%); }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-[#1a1a1a]">
+  <div class="min-h-screen grid lg:grid-cols-2">
+    <div class="hidden lg:flex brand-gradient text-white p-12 flex-col justify-between relative overflow-hidden">
+      <div class="relative z-10">
+        <div class="bg-white rounded-2xl px-4 py-3 inline-flex shadow-lg">
+          <img src="{{ url_for('static', filename='images/catalyst-logo.png') }}" alt="Catalyst" class="h-9 w-auto" />
+        </div>
+      </div>
+      <div class="relative z-10">
+        <h1 class="text-4xl font-extrabold leading-tight">Start free.</h1>
+        <p class="mt-4 text-white/85 text-lg max-w-md">Create an account and analyze your first <strong>{{ free_limit }} documents free</strong> — no card required.</p>
+        <ul class="mt-8 space-y-3 text-white/90">
+          <li class="flex items-center gap-3"><i data-lucide="file-check-2" class="w-5 h-5"></i> Contracts, leases, NDAs, property deeds</li>
+          <li class="flex items-center gap-3"><i data-lucide="message-square-text" class="w-5 h-5"></i> Ask questions, get cited answers</li>
+          <li class="flex items-center gap-3"><i data-lucide="git-compare" class="w-5 h-5"></i> Compare two versions side-by-side</li>
+        </ul>
+      </div>
+      <div class="relative z-10 text-white/60 text-xs">© Catalyst Digi Solutions</div>
+      <div class="absolute -right-24 -bottom-24 w-96 h-96 rounded-full bg-white/10"></div>
+    </div>
+
+    <div class="flex items-center justify-center p-6 sm:p-12">
+      <div class="w-full max-w-sm">
+        <div class="lg:hidden mb-8 flex justify-center">
+          <img src="{{ url_for('static', filename='images/catalyst-logo.png') }}" alt="Catalyst" class="h-10 w-auto" />
+        </div>
+        <h2 class="text-2xl font-bold">Create your account</h2>
+        <p class="text-slate-500 mt-1 text-sm">{{ free_limit }} free document analyses to start.</p>
+
+        {% if error %}
+        <div class="mt-5 px-4 py-3 rounded-xl bg-rose-50 text-rose-700 text-sm flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4"></i> {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="post" action="/signup" class="mt-6 space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Full name</label>
+            <input name="name" type="text" value="{{ name or '' }}"
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#6f42c1] focus:ring-2 focus:ring-[#6f42c1]/20 outline-none transition"
+                   placeholder="Jane Doe" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+            <input name="email" type="email" required value="{{ email or '' }}"
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#6f42c1] focus:ring-2 focus:ring-[#6f42c1]/20 outline-none transition"
+                   placeholder="you@example.com" />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Phone number</label>
+            <input name="phone" type="tel" required value="{{ phone or '' }}" inputmode="tel"
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#6f42c1] focus:ring-2 focus:ring-[#6f42c1]/20 outline-none transition"
+                   placeholder="+91 98765 43210" />
+            <p class="mt-1 text-xs text-slate-400">We may call to help you get started. Never shared.</p>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+            <input name="password" type="password" required minlength="6"
+                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#6f42c1] focus:ring-2 focus:ring-[#6f42c1]/20 outline-none transition"
+                   placeholder="At least 6 characters" />
+          </div>
+          <button type="submit"
+                  class="w-full brand-gradient text-white font-semibold py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 hover:opacity-95 transition inline-flex items-center justify-center gap-2">
+            <i data-lucide="user-plus" class="w-4 h-4"></i> Create account
+          </button>
+        </form>
+
+        {% if oauth_enabled %}
+        <div class="my-5 flex items-center gap-3 text-xs text-slate-400"><div class="flex-1 h-px bg-slate-200"></div> or <div class="flex-1 h-px bg-slate-200"></div></div>
+        <a href="/auth/google" class="w-full border border-slate-200 rounded-xl py-2.5 font-semibold text-slate-700 hover:bg-slate-50 transition inline-flex items-center justify-center gap-2.5">
+          <svg class="w-4 h-4" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          Sign up with Google
+        </a>
+        {% endif %}
+
+        <p class="mt-6 text-sm text-slate-500 text-center">
+          Already have an account? <a href="/login" class="font-semibold text-[#6f42c1] hover:underline">Sign in</a>
+        </p>
+      </div>
+    </div>
+  </div>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

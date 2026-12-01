@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+{% block title %}Data Analyst — Catalyst LegalAI™{% endblock %}
+{% from "_rail.html" import rail %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold flex items-center gap-2">
+      <i data-lucide="bar-chart-3" class="w-6 h-6 text-brand"></i> Data Analyst
+    </h1>
+    <p class="text-slate-500 text-sm mt-1">Upload a spreadsheet and ask questions in plain English — get answers, tables and charts. No formulas required.</p>
+  </div>
+
+  <div id="aErr" class="hidden mb-5 rounded-xl bg-rose-50 border border-rose-100 text-rose-700 px-4 py-3 text-sm"></div>
+
+  <div class="grid lg:grid-cols-[1fr_300px] gap-5 items-start">
+   <div>
+
+  <!-- Upload -->
+  <div id="uploadCard" class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+    <label id="dropZone" for="dataFile"
+           class="block border-2 border-dashed border-slate-300 hover:border-brand-light rounded-xl p-8 text-center cursor-pointer transition">
+      <i data-lucide="table-2" class="w-8 h-8 text-brand inline-block"></i>
+      <p class="text-sm font-medium text-slate-700 mt-3">Drop a spreadsheet or click to choose</p>
+      <p class="text-xs text-slate-500 mt-1">CSV, Excel (.xlsx/.xls) or JSON · up to 20 MB</p>
+      <input id="dataFile" type="file" accept=".csv,.tsv,.txt,.xlsx,.xls,.json" class="hidden" />
+    </label>
+  </div>
+
+  <!-- Dataset summary -->
+  <section id="dsCard" class="hidden mt-5 bg-white border border-slate-200 rounded-2xl p-5">
+    <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+      <div class="min-w-0">
+        <h2 id="dsName" class="font-bold truncate"></h2>
+        <p id="dsMeta" class="text-xs text-slate-500 mt-0.5"></p>
+      </div>
+      <button id="dsChange" class="text-sm text-brand font-semibold hover:underline inline-flex items-center gap-1.5">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Use another file
+      </button>
+    </div>
+    <div class="overflow-x-auto rounded-xl border border-slate-100">
+      <table class="w-full text-xs">
+        <thead class="bg-slate-50 text-slate-500"><tr id="dsHead"></tr></thead>
+        <tbody id="dsBody" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Ask -->
+  <section id="askCard" class="hidden mt-5 bg-white border border-slate-200 rounded-2xl p-5">
+    <label class="block text-sm font-semibold text-slate-700 mb-2">Ask about your data</label>
+    <div class="flex flex-wrap gap-2 mb-3">
+      {% for q in ['Summarise this dataset','What are the key trends?','Which categories perform best?','Any outliers or data-quality issues?'] %}
+      <button class="starter px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs hover:border-brand hover:bg-violet-50 transition">{{ q }}</button>
+      {% endfor %}
+    </div>
+    <div class="flex gap-2">
+      <textarea id="question" rows="2" placeholder="e.g. Which month had the highest revenue, and by how much?"
+                class="flex-1 px-4 py-3 rounded-xl border border-slate-200 focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none text-sm"></textarea>
+      <button id="askBtn" class="brand-gradient text-white font-semibold px-5 rounded-xl inline-flex items-center gap-2 flex-shrink-0">
+        <i data-lucide="sparkles" class="w-4 h-4"></i> <span class="hidden sm:inline">Analyse</span>
+      </button>
+    </div>
+  </section>
+
+   </div>
+
+   {{ rail(
+      items=[
+        ('table','Reads your sheet','CSV, Excel or JSON — headers detected automatically'),
+        ('message-circle-question','Ask in plain English','No formulas, no pivot tables'),
+        ('bar-chart-3','Charts when they help','Generated from your real numbers'),
+        ('calculator','Real calculations','Python runs on your file, not a guess from a sample'),
+      ],
+      tip='Ask one thing at a time and name the columns you care about — “total sales by region for 2026” beats “analyse this”.',
+      formats=['CSV','XLSX','XLS','JSON','TSV'],
+      max_note='Answers are computed from the whole file, not a sample.',
+      recent_id='aRecent', recent_title='Recent datasets') }}
+  </div>
+
+  <!-- Answer -->
+  <section id="answerCard" class="hidden mt-5 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+    <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
+      <h2 class="font-bold flex items-center gap-2"><i data-lucide="lightbulb" class="w-4 h-4 text-brand"></i> Analysis
+        <span id="engineBadge" class="hidden"></span></h2>
+      <div class="flex items-center gap-2">
+        <button id="aCopy" class="px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium inline-flex items-center gap-1.5"><i data-lucide="copy" class="w-4 h-4"></i> Copy</button>
+        <button id="aSave" class="px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-sm font-medium inline-flex items-center gap-1.5"><i data-lucide="bookmark" class="w-4 h-4"></i> Save</button>
+        <button id="aPdf" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-slate-700"><i data-lucide="file-down" class="w-4 h-4"></i> PDF</button>
+      </div>
+    </div>
+    <div id="charts" class="space-y-5 mb-4"></div>
+    <div id="answer" class="prose-sm text-sm text-slate-800 leading-relaxed"></div>
+  </section>
+
+  <!-- History -->
+  <div id="aHistory" class="mt-10"></div>
+
+  <div id="busy" class="hidden fixed inset-0 bg-white/70 backdrop-blur-sm z-40 flex items-center justify-center">
+    <div class="text-center"><i data-lucide="loader" class="w-8 h-8 text-brand animate-spin mx-auto"></i><p id="busyText" class="mt-3 text-sm font-medium text-slate-600">Working…</p></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const S = { dataset:null, name:'', answer:'', charts:[] };
+const busy=(on,t)=>{ $('#busy').classList.toggle('hidden',!on); $('#busy').classList.toggle('flex',on); if(t)$('#busyText').textContent=t; };
+const showErr=m=>{ const e=$('#aErr'); e.textContent=m; e.classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); };
+const clearErr=()=>$('#aErr').classList.add('hidden');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------------------------------------------------------------- upload
+const dz=$('#dropZone'), input=$('#dataFile');
+input.addEventListener('change',()=>{ if(input.files[0]) upload(input.files[0]); });
+['dragover','dragenter'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add('border-brand');}));
+['dragleave','drop'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.remove('border-brand');}));
+dz.addEventListener('drop',ev=>{ if(ev.dataTransfer.files[0]) upload(ev.dataTransfer.files[0]); });
+$('#dsChange').addEventListener('click',()=>{ $('#uploadCard').classList.remove('hidden'); input.value=''; });
+
+async function upload(file){
+  clearErr(); busy(true,'Reading your spreadsheet…');
+  try{
+    const fd=new FormData(); fd.append('file',file);
+    const r=await fetch('/api/analyst/upload',{method:'POST',body:fd});
+    let d; try{ d=await r.json(); }catch(_){ throw new Error('The server could not read that file.'); }
+    if(!r.ok||d.error) throw new Error(d.error||'Upload failed');
+    S.dataset=d.dataset_id; S.name=d.name;
+    $('#dsName').textContent=d.name;
+    $('#dsMeta').textContent=d.rows.toLocaleString()+' rows · '+d.columns.length+' columns';
+    $('#dsHead').innerHTML=d.columns.map(c=>`<th class="text-left font-semibold px-3 py-2 whitespace-nowrap">${esc(c)}</th>`).join('');
+    $('#dsBody').innerHTML=d.preview_rows.map(row=>`<tr>${row.map(v=>`<td class="px-3 py-1.5 whitespace-nowrap text-slate-600">${esc(v)}</td>`).join('')}</tr>`).join('');
+    $('#dsCard').classList.remove('hidden');
+    $('#askCard').classList.remove('hidden');
+    $('#uploadCard').classList.add('hidden');
+    if(window.lucide) lucide.createIcons();
+    $('#question').focus();
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+}
+
+// ------------------------------------------------------------------- ask
+document.querySelectorAll('.starter').forEach(b=>b.addEventListener('click',()=>{ $('#question').value=b.textContent.trim(); ask(); }));
+$('#askBtn').addEventListener('click', ask);
+$('#question').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); ask(); }});
+
+async function ask(){
+  const q=$('#question').value.trim();
+  if(!q){ showErr('Type a question about your data first.'); return; }
+  if(window.TokenGate && !(await window.TokenGate.confirm('analyst'))) return;
+  clearErr(); busy(true,'Reading your data…');
+  // Real Python analysis takes ~1–2 minutes; keep the user informed.
+  const stages=[[6,'Provisioning a secure Python sandbox…'],[16,'Loading your spreadsheet…'],
+                [30,'Running the analysis…'],[55,'Building charts…'],[85,'Finishing up…']];
+  let elapsed=0;
+  const ticker=setInterval(()=>{
+    elapsed+=2;
+    const s=stages.filter(x=>elapsed>=x[0]).pop();
+    if(s) $('#busyText').textContent=s[1]+'  ('+elapsed+'s)';
+  },2000);
+  try{
+    const r=await fetch('/api/analyst/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({dataset_id:S.dataset, question:q})});
+    let d; try{ d=await r.json(); }catch(_){ throw new Error('The server had trouble with that request.'); }
+    if(r.status===402){ if(window.LegalAILimit) window.LegalAILimit(d); throw new Error(d.message||'Not enough tokens'); }
+    if(!r.ok||d.error) throw new Error(d.error||'Analysis failed');
+    if(window.TokenGate) window.TokenGate.setBalance(d.balance);
+    S.answer=d.answer||''; S.charts=d.charts||[]; S.images=d.images||[];
+    $('#answer').innerHTML=md(S.answer);
+    renderCharts(S.charts);
+    renderImages(S.images, d.engine);
+    $('#answerCard').classList.remove('hidden');
+    if(window.lucide) lucide.createIcons();
+    $('#answerCard').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(e){ showErr(e.message); } finally{ clearInterval(ticker); busy(false); }
+}
+
+// Minimal markdown: headings, bold, lists, tables.
+function md(t){
+  const rows=[]; let html='';
+  const lines=esc(t).split('\n');
+  let inTable=false;
+  for(let i=0;i<lines.length;i++){
+    const l=lines[i];
+    if(/^\s*\|.*\|\s*$/.test(l)){
+      const cells=l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+      if(/^[\s:\-|]+$/.test(l)) continue;            // separator row
+      if(!inTable){ html+='<div class="overflow-x-auto my-3"><table class="w-full text-xs border border-slate-200 rounded-lg"><tbody>'; inTable=true; }
+      html+='<tr>'+cells.map(c=>`<td class="border border-slate-100 px-2.5 py-1.5">${c}</td>`).join('')+'</tr>';
+      continue;
+    }
+    if(inTable){ html+='</tbody></table></div>'; inTable=false; }
+    if(/^###\s+/.test(l)) html+=`<h3 class="font-bold mt-4 mb-1">${l.replace(/^###\s+/,'')}</h3>`;
+    else if(/^##\s+/.test(l)) html+=`<h2 class="font-bold text-base mt-4 mb-1">${l.replace(/^##\s+/,'')}</h2>`;
+    else if(/^\s*[-*]\s+/.test(l)) rows.push(l.replace(/^\s*[-*]\s+/,'')), html+=`<div class="flex gap-2 my-0.5"><span class="text-brand">•</span><span>${l.replace(/^\s*[-*]\s+/,'')}</span></div>`;
+    else if(l.trim()==='') html+='<div class="h-2"></div>';
+    else html+=`<p class="my-1.5">${l}</p>`;
+  }
+  if(inTable) html+='</tbody></table></div>';
+  return html.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+}
+
+// ---------------------------------------------------------------- charts
+const BRAND=['#6f42c1','#d6219e','#8b5cf6','#0ea5e9','#10b981','#f59e0b','#ef4444','#64748b'];
+let chartObjs=[];
+function renderCharts(specs){
+  chartObjs.forEach(c=>{ try{c.destroy();}catch(_){}}); chartObjs=[];
+  const wrap=$('#charts'); wrap.innerHTML='';
+  (specs||[]).forEach((spec,i)=>{
+    const box=document.createElement('div');
+    box.className='rounded-xl border border-slate-100 bg-white p-4';
+    box.innerHTML=`<div class="text-sm font-semibold mb-2">${esc(spec.title||'Chart')}</div><div class="relative" style="height:280px"><canvas id="chart${i}"></canvas></div>`;
+    wrap.appendChild(box);
+    const labels=spec.data.map(r=>r[spec.x_key]);
+    const series=(spec.series&&spec.series.length)?spec.series:Object.keys(spec.data[0]||{}).filter(k=>k!==spec.x_key);
+    const isPie=spec.type==='pie';
+    const ds=isPie
+      ? [{data:spec.data.map(r=>r[series[0]]), backgroundColor:BRAND}]
+      : series.map((s,j)=>({label:s, data:spec.data.map(r=>r[s]),
+          backgroundColor:spec.type==='area'?BRAND[j%BRAND.length]+'33':BRAND[j%BRAND.length],
+          borderColor:BRAND[j%BRAND.length], borderWidth:2, fill:spec.type==='area', tension:.35}));
+    const canvas=document.getElementById('chart'+i);
+    chartObjs.push(new Chart(canvas,{
+      type:isPie?'pie':(spec.type==='area'?'line':spec.type),
+      data:{labels,datasets:ds},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:isPie||series.length>1,position:'bottom',labels:{boxWidth:12,font:{size:11}}}},
+        scales:isPie?{}:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{beginAtZero:true,ticks:{font:{size:11}}}}}
+    }));
+    // Export at 2x so it stays sharp when enlarged on a slide.
+    box.appendChild(chartToolbar(async ()=>
+      whiteCanvas(canvas, canvas.width, canvas.height),
+      (spec.title||'chart').replace(/[^A-Za-z0-9 _-]+/g,'').trim()||'chart'));
+  });
+}
+
+// ---- chart export: download as PNG/JPG, or copy straight into PowerPoint ----
+function chartToolbar(getCanvas, baseName){
+  const bar=document.createElement('div');
+  bar.className='flex items-center gap-2 mt-3 pt-3 border-t border-slate-100';
+  bar.innerHTML=`<span class="text-xs text-slate-400 mr-auto">Add to a deck or document</span>
+    <button data-x="copy" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 inline-flex items-center gap-1.5"><i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i> Copy image</button>
+    <button data-x="png" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">PNG</button>
+    <button data-x="jpg" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">JPG</button>`;
+  bar.addEventListener('click', async e=>{
+    const b=e.target.closest('button[data-x]'); if(!b) return;
+    const src=await getCanvas();               // canvas with a white background
+    if(b.dataset.x==='copy'){
+      try{
+        const blob=await new Promise(r=>src.toBlob(r,'image/png'));
+        await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+        const t=b.innerHTML; b.innerHTML='<i data-lucide="check" class="w-3.5 h-3.5"></i> Copied'; lucide.createIcons();
+        setTimeout(()=>{ b.innerHTML=t; lucide.createIcons(); },1600);
+      }catch(_){ showErr('Your browser blocked copying. Use PNG/JPG download instead.'); }
+      return;
+    }
+    const jpg=b.dataset.x==='jpg';
+    const a=document.createElement('a');
+    a.href=src.toDataURL(jpg?'image/jpeg':'image/png', jpg?0.92:undefined);
+    a.download=(baseName||'chart')+(jpg?'.jpg':'.png');
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  return bar;
+}
+// Flatten onto an opaque white canvas — PowerPoint and JPG don't do transparency.
+function whiteCanvas(source, w, h){
+  const c=document.createElement('canvas');
+  c.width=w; c.height=h;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,w,h);
+  ctx.drawImage(source,0,0,w,h);
+  return c;
+}
+
+// Charts rendered by the sandbox itself (real matplotlib PNGs).
+function renderImages(urls, engine){
+  const wrap=$('#charts');
+  (urls||[]).forEach((u,i)=>{
+    const box=document.createElement('div');
+    box.className='rounded-xl border border-slate-100 bg-white p-4';
+    box.innerHTML=`<img src="${u}" alt="Chart" class="w-full rounded-lg" />`;
+    const img=box.querySelector('img');
+    box.appendChild(chartToolbar(async ()=>{
+      if(!img.complete) await new Promise(r=>img.onload=r);
+      return whiteCanvas(img, img.naturalWidth, img.naturalHeight);
+    }, 'chart-'+(i+1)));
+    wrap.appendChild(box);
+  });
+  const badge=$('#engineBadge');
+  if(badge){
+    const live = engine==='code_interpreter';
+    badge.textContent = live ? 'Computed with Python' : 'Computed from data profile';
+    badge.className = 'text-[11px] px-2 py-0.5 rounded-full '+(live?'bg-emerald-50 text-emerald-700':'bg-slate-100 text-slate-500');
+    badge.classList.remove('hidden');
+  }
+}
+
+// --------------------------------------------------------------- actions
+$('#aCopy').addEventListener('click', async ()=>{
+  try{ await navigator.clipboard.writeText(S.answer);
+    $('#aCopy').innerHTML='<i data-lucide="check" class="w-4 h-4"></i> Copied'; lucide.createIcons();
+    setTimeout(()=>{ $('#aCopy').innerHTML='<i data-lucide="copy" class="w-4 h-4"></i> Copy'; lucide.createIcons(); },1500);
+  }catch(e){}
+});
+$('#aPdf').addEventListener('click', async ()=>{
+  busy(true,'Preparing your PDF…');
+  try{
+    const r=await fetch('/api/builder/download',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({doc_type:'Data analysis', language:'en', title:'Analysis — '+(S.name||'dataset'), body:S.answer, format:'pdf'})});
+    if(!r.ok) throw new Error('Could not prepare the PDF');
+    const blob=await r.blob(); const url=URL.createObjectURL(blob);
+    const a=document.createElement('a'); a.href=url; a.download='analysis.pdf';
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  }catch(e){ showErr(e.message); } finally{ busy(false); }
+});
+$('#aSave').addEventListener('click', async ()=>{
+  if(!S.answer){ showErr('Nothing to save yet.'); return; }
+  try{
+    await fetch('/api/analyst/history',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({title:'Analysis — '+(S.name||'dataset'), subtitle:S.name, body:S.answer, charts:S.charts})});
+    $('#aSave').innerHTML='<i data-lucide="check" class="w-4 h-4"></i> Saved'; lucide.createIcons();
+    setTimeout(()=>{ $('#aSave').innerHTML='<i data-lucide="bookmark" class="w-4 h-4"></i> Save'; lucide.createIcons(); },1500);
+    loadHistory();
+  }catch(e){ showErr('Could not save.'); }
+});
+
+// --------------------------------------------------------------- history
+const fmtDate=s=>s?new Date(s+'Z').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+async function loadHistory(){
+  const wrap=$('#aHistory');
+  try{
+    const {items}=await (await fetch('/api/analyst/history')).json();
+    if(!items||!items.length){ wrap.innerHTML=''; return; }
+    wrap.innerHTML=`<div class="flex items-center gap-2 mb-3"><i data-lucide="history" class="w-4 h-4 text-slate-500"></i><h2 class="font-semibold text-sm">Saved analyses</h2></div><div class="space-y-2">`
+      + items.map(it=>`<div class="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3 hover:border-brand/40 transition">
+        <button data-open="${it.id}" class="flex-1 text-left min-w-0">
+          <div class="text-sm font-medium truncate">${esc(it.title)}</div>
+          <div class="text-xs text-slate-500 truncate">${esc(it.subtitle)} · ${fmtDate(it.created_at)}</div>
+        </button>
+        <button data-del="${it.id}" title="Delete" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      </div>`).join('')+`</div>`;
+    lucide.createIcons();
+  }catch(e){}
+}
+$('#aHistory').addEventListener('click', async e=>{
+  const o=e.target.closest('[data-open]'), d=e.target.closest('[data-del]');
+  if(o){
+    const row=await (await fetch('/api/analyst/history/'+o.dataset.open)).json();
+    if(row.error) return;
+    S.answer=row.data.body||''; S.charts=row.data.charts||[];
+    $('#answer').innerHTML=md(S.answer); renderCharts(S.charts);
+    $('#answerCard').classList.remove('hidden');
+    lucide.createIcons();
+    $('#answerCard').scrollIntoView({behavior:'smooth'});
+  } else if(d){
+    if(!confirm('Delete this saved analysis?')) return;
+    await fetch('/api/analyst/history/'+d.dataset.del,{method:'DELETE'}); loadHistory();
+  }
+});
+
+// ------------------------------------------------- recent datasets (rail)
+async function loadRecentDatasets(){
+  const box=document.getElementById('aRecent');
+  if(!box) return;
+  try{
+    const {items}=await (await fetch('/api/analyst/datasets')).json();
+    if(!items || !items.length){ box.innerHTML='<p class="text-[11px] text-slate-400">Nothing uploaded yet.</p>'; return; }
+    RECENT = items;
+    box.innerHTML=items.slice(0,6).map((d,i)=>`
+      <button data-ds="${i}" ${d.available?'':'disabled'}
+              class="w-full text-left rounded-lg px-2 py-1.5 transition ${d.available?'hover:bg-slate-50':'opacity-50 cursor-not-allowed'}">
+        <span class="block text-xs font-medium text-slate-700 truncate">${escHtml(d.name)}</span>
+        <span class="block text-[11px] text-slate-400">${d.rows?d.rows.toLocaleString()+' rows':''}${(d.columns||[]).length?' · '+d.columns.length+' columns':''}${d.available?'':' · no longer stored'}</span>
+      </button>`).join('');
+  }catch(_){ box.innerHTML=''; }
+}
+function escHtml(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+let RECENT=[];
+document.getElementById('aRecent')?.addEventListener('click', e=>{
+  const b=e.target.closest('[data-ds]'); if(!b || b.disabled) return;
+  const d=RECENT[+b.dataset.ds]; if(!d) return;
+  activateDataset(d);
+});
+// Same activation the upload path performs, so the two never drift apart.
+function activateDataset(d){
+  S.dataset=d.dataset_id; S.name=d.name;
+  $('#dsName').textContent=d.name;
+  $('#dsMeta').textContent=(d.rows||0).toLocaleString()+' rows · '+(d.columns||[]).length+' columns';
+  $('#dsHead').innerHTML=(d.columns||[]).map(c=>`<th class="text-left font-semibold px-3 py-2 whitespace-nowrap">${esc(c)}</th>`).join('');
+  $('#dsBody').innerHTML=(d.preview_rows||[]).map(row=>`<tr>${row.map(v=>`<td class="px-3 py-1.5 whitespace-nowrap text-slate-600">${esc(v)}</td>`).join('')}</tr>`).join('');
+  $('#dsCard').classList.remove('hidden');
+  $('#askCard').classList.remove('hidden');
+  $('#uploadCard').classList.add('hidden');
+  if(window.lucide) lucide.createIcons();
+  $('#question').focus();
+}
+loadRecentDatasets();
+
+loadHistory();
+lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Reset password · Catalyst LegalAI™</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>body{font-family:'Plus Jakarta Sans',sans-serif;} .brand-gradient{background:linear-gradient(135deg,#d6219e,#6f42c1 55%,#5a32a3);}</style>
+</head>
+<body class="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-[#1a1a1a]">
+  <div class="w-full max-w-sm">
+    <div class="flex justify-center mb-8"><img src="{{ url_for('static', filename='images/catalyst-logo.png') }}" class="h-9"></div>
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-xl p-7">
+      {% if not email_enabled %}
+        <h2 class="text-xl font-bold">Password reset unavailable</h2>
+        <p class="text-slate-500 mt-2 text-sm">Email reset isn't set up yet. Please contact support to reset your password, or sign in with Google if you used it.</p>
+        {% if wa_number %}<a href="https://wa.me/{{ wa_number }}" target="_blank" class="mt-5 brand-gradient text-white font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2"><i data-lucide="message-circle" class="w-4 h-4"></i> Contact on WhatsApp</a>{% endif %}
+      {% elif sent %}
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4"><i data-lucide="mail-check" class="w-6 h-6"></i></div>
+        <h2 class="text-xl font-bold">Check your email</h2>
+        <p class="text-slate-500 mt-2 text-sm">If an account exists for that email, we've sent a password-reset link. It's valid for 1 hour.</p>
+      {% else %}
+        <h2 class="text-xl font-bold">Forgot your password?</h2>
+        <p class="text-slate-500 mt-1 text-sm">Enter your email and we'll send you a reset link.</p>
+        {% if error %}<div class="mt-4 px-3 py-2 rounded-lg bg-rose-50 text-rose-700 text-sm">{{ error }}</div>{% endif %}
+        <form method="post" action="/forgot" class="mt-5 space-y-4">
+          <input name="email" type="email" required autofocus placeholder="you@example.com"
+                 class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#6f42c1] focus:ring-2 focus:ring-[#6f42c1]/20 outline-none" />
+          <button class="w-full brand-gradient text-white font-semibold py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 inline-flex items-center justify-center gap-2">
+            <i data-lucide="send" class="w-4 h-4"></i> Send reset link
+          </button>
+        </form>
+      {% endif %}
+      <p class="mt-6 text-sm text-slate-500 text-center"><a href="/login" class="font-semibold text-[#6f42c1] hover:underline">Back to sign in</a></p>
+    </div>
+  </div>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

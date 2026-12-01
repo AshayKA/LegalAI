@@ -1,0 +1,604 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.original_filename }} — Catalyst LegalAI™{% endblock %}
+{% block content %}
+
+{# ─────────────────────────── Header / breadcrumb ─────────────────────────── #}
+<div class="mb-4 flex items-start justify-between gap-4 flex-wrap">
+  <div class="min-w-0 flex-1">
+    <div class="flex items-center gap-1.5 text-sm text-slate-500 mb-2 flex-wrap">
+      <a href="/" class="hover:text-slate-700">All projects</a>
+      {% if doc.client_id %}
+        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        <a href="/client/{{ doc.client_id }}" class="hover:text-slate-700">{{ doc.client_name or "Client" }}</a>
+      {% endif %}
+      {% if doc.matter_id %}
+        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        <a href="/matter/{{ doc.matter_id }}" class="hover:text-slate-700">{{ doc.matter_name or "Matter" }}</a>
+      {% endif %}
+    </div>
+    <h1 class="text-xl font-semibold tracking-tight truncate flex items-center gap-2">
+      <i data-lucide="file-text" class="w-5 h-5 text-slate-400"></i>
+      {{ doc.original_filename }}
+    </h1>
+    {% set lang_labels = {"en": "English", "hi": "Hindi", "kn": "Kannada", "und": "Unknown"} %}
+    <div class="mt-1 text-xs text-slate-500 flex flex-wrap items-center gap-x-3 gap-y-1">
+      {% if analysis %}<span class="font-medium text-slate-700">{{ analysis.document_type }}</span>{% endif %}
+      <span>{{ doc.total_pages or 0 }} page{{ "s" if (doc.total_pages or 0) != 1 else "" }}</span>
+      <span>{{ doc.uploaded_at }}</span>
+      {% if doc.language and doc.language != "und" %}
+      <span class="inline-flex items-center gap-1 text-slate-600"><i data-lucide="languages" class="w-3 h-3"></i> Source: {{ lang_labels.get(doc.language, doc.language) }}</span>
+      {% endif %}
+      {% if doc.used_ocr %}<span class="inline-flex items-center gap-1 text-amber-700"><i data-lucide="scan-line" class="w-3 h-3"></i> OCR used</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="flex items-center gap-2 flex-shrink-0">
+    {# Quick way to go analyse another document #}
+    <a href="/" title="Analyse another document"
+       class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white border border-slate-200 text-slate-700 rounded-md hover:border-brand hover:text-brand">
+      <i data-lucide="plus" class="w-4 h-4"></i> New document
+    </a>
+    {# Language picker — report output language #}
+    <div class="inline-flex items-center gap-1 text-xs bg-white border border-slate-200 rounded-md px-1.5 py-1">
+      <i data-lucide="globe" class="w-3.5 h-3.5 text-slate-500 ml-1"></i>
+      <span class="text-slate-500 mr-1">Report:</span>
+      {% for code, label in [("en","EN"),("hi","HI"),("kn","KN")] %}
+      <a href="?lang={{ code }}"
+         class="px-1.5 py-0.5 rounded {% if view_language == code %}bg-brand text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}">
+        {{ label }}
+      </a>
+      {% endfor %}
+    </div>
+    <a href="/api/report.pdf/{{ doc.doc_id }}{% if view_language and view_language != 'en' %}?lang={{ view_language }}{% endif %}"
+       class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-slate-900 text-white rounded-md hover:bg-slate-700">
+      <i data-lucide="download" class="w-4 h-4"></i> Download PDF
+    </a>
+    {% if doc.status == "ready" %}
+    <button type="button" data-share
+            data-share-title="{{ doc.original_filename }} — Catalyst LegalAI report"
+            data-share-text="Here's the analysis report for “{{ doc.original_filename }}” from Catalyst LegalAI."
+            data-share-file="/api/report.pdf/{{ doc.doc_id }}"
+            data-share-name="{{ doc.original_filename }} — report.pdf"
+            data-share-link-api="/api/share/report/{{ doc.doc_id }}"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-white border border-slate-200 text-slate-700 rounded-md hover:border-brand hover:text-brand">
+      <i data-lucide="share-2" class="w-4 h-4"></i> Share
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+{% if doc.status == "error" %}
+<div class="bg-red-50 border border-red-200 rounded-lg p-5 flex items-start gap-3">
+  <i data-lucide="alert-octagon" class="w-5 h-5 text-red-700 mt-0.5"></i>
+  <div>
+    <p class="font-medium text-red-900">Processing failed</p>
+    <p class="text-sm text-red-800 mt-1">{{ doc.error or "Unknown error" }}</p>
+  </div>
+</div>
+
+{% elif doc.status != "ready" or not analysis %}
+<div class="bg-violet-50 border border-violet-200 rounded-lg p-10 text-center">
+  <div class="inline-flex w-10 h-10 items-center justify-center rounded-full bg-white text-brand-dark mb-3">
+    <i data-lucide="loader" class="w-5 h-5 animate-spin"></i>
+  </div>
+  <p class="font-medium text-brand-dark">Still processing</p>
+  <p class="text-sm text-brand-dark mt-1">Status: {{ doc.status }}</p>
+</div>
+
+{% else %}
+
+{# ────────────────────────── 3-panel layout ────────────────────────── #}
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+  {# ─────────── LEFT: Risk-First navigation + summary ─────────── #}
+  <aside class="lg:col-span-3 space-y-3">
+    {# Risk-First card #}
+    {% set risk_color = {
+      "Low":     ("bg-emerald-50", "text-emerald-700", "bg-emerald-500", "border-emerald-200"),
+      "Medium":  ("bg-amber-50",   "text-amber-700",   "bg-amber-500",   "border-amber-200"),
+      "High":    ("bg-red-50",     "text-red-700",     "bg-red-500",     "border-red-200"),
+      "Unknown": ("bg-slate-50",   "text-slate-600",   "bg-slate-400",   "border-slate-200"),
+    }[analysis.risk.level] %}
+    <div class="bg-white border-2 {{ risk_color[3] }} rounded-xl p-4">
+      <div class="flex items-center gap-2 mb-2">
+        <i data-lucide="gauge" class="w-4 h-4 {{ risk_color[1] }}"></i>
+        <span class="text-xs uppercase tracking-wider font-semibold {{ risk_color[1] }}">Overall Risk</span>
+      </div>
+      {# Is the document still in force? Set from the current date at analysis
+         time; older reports have no value here and simply show nothing. #}
+      {% set vs = analysis.validity_status | default('not_specified', true) %}
+      {% if vs and vs != 'not_specified' %}
+      {% set v = {
+        'expired':         ('alert-octagon',  'Expired',         'bg-rose-50 text-rose-700 border-rose-200'),
+        'active':          ('check-circle-2', 'In force',        'bg-emerald-50 text-emerald-700 border-emerald-200'),
+        'not_yet_started': ('clock',          'Not yet started', 'bg-amber-50 text-amber-700 border-amber-200'),
+        'no_end_date':     ('infinity',       'No end date',     'bg-slate-50 text-slate-600 border-slate-200'),
+      }[vs] %}
+      <div class="mb-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold {{ v[2] }}"
+           {% if analysis.validity_note %}title="{{ analysis.validity_note }}"{% endif %}>
+        <i data-lucide="{{ v[0] }}" class="w-3.5 h-3.5"></i> {{ v[1] }}
+      </div>
+      {% if analysis.validity_note %}
+      <p class="text-xs text-slate-500 -mt-1 mb-3">{{ analysis.validity_note }}</p>
+      {% endif %}
+      {% endif %}
+
+      <div class="flex items-baseline gap-2 mb-2">
+        <span class="text-3xl font-bold {{ risk_color[1] }}">{{ analysis.risk.level }}</span>
+        <span class="text-sm text-slate-500">{{ analysis.risk.score }}/100</span>
+      </div>
+      <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden mb-3">
+        <div class="h-full {{ risk_color[2] }}" style="width: {{ analysis.risk.score }}%"></div>
+      </div>
+
+      {# Risk heatmap — 4 dimensions #}
+      {% if analysis.risk.dimensions %}
+      {% set dims = [
+        ("Liability",   analysis.risk.dimensions.liability),
+        ("Termination", analysis.risk.dimensions.termination),
+        ("Financial",   analysis.risk.dimensions.financial),
+        ("Compliance",  analysis.risk.dimensions.compliance),
+      ] %}
+      <div class="space-y-1.5">
+        {% for label, val in dims %}
+        {% set color = "bg-red-500" if val >= 61 else ("bg-amber-500" if val >= 31 else ("bg-emerald-500" if val > 0 else "bg-slate-300")) %}
+        <div class="flex items-center gap-2 text-xs">
+          <span class="text-slate-600 w-20 flex-shrink-0">{{ label }}</span>
+          <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full {{ color }}" style="width: {{ val }}%"></div>
+          </div>
+          <span class="text-slate-500 w-8 text-right">{{ val }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <p class="text-xs text-slate-600 mt-3 pt-3 border-t border-slate-100">{{ analysis.risk.rationale }}</p>
+    </div>
+
+    {# Section nav (Property item only when applicable) #}
+    {% set base_sections = [
+      ("summary",  "Summary",         "file-text",      None),
+      ("flags",    "Red Flags",       "alert-triangle", analysis.red_flags|length),
+    ] %}
+    {% set after_summary = [
+      ("parties",  "Parties",         "users",          analysis.parties|length),
+      ("dates",    "Dates",           "calendar",       analysis.important_dates|length),
+      ("money",    "Financial",       "wallet",         analysis.financial_terms|length),
+      ("clauses",  "Clauses",         "book-open",      None),
+      ("recos",    "Recommendations", "lightbulb",      analysis.recommendations|length),
+    ] %}
+    {% if analysis.property_details %}
+      {% set sections = base_sections + [("property", "Property", "home", None)] + after_summary %}
+    {% else %}
+      {% set sections = base_sections + after_summary %}
+    {% endif %}
+    <nav class="bg-white border border-slate-200 rounded-xl p-2">
+      <ul class="space-y-0.5 text-sm">
+        {% for sid, label, icon, count in sections %}
+        <li>
+          <a href="#section-{{ sid }}" class="section-nav-link flex items-center justify-between px-3 py-1.5 rounded-md text-slate-700 hover:bg-slate-50">
+            <span class="flex items-center gap-2">
+              <i data-lucide="{{ icon }}" class="w-3.5 h-3.5 text-slate-400"></i>
+              {{ label }}
+            </span>
+            {% if count is not none and count > 0 %}
+            <span class="text-xs px-1.5 py-0.5 rounded {% if sid == 'flags' and count > 0 %}bg-red-50 text-red-700{% else %}bg-slate-100 text-slate-600{% endif %}">{{ count }}</span>
+            {% endif %}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </aside>
+
+  {# ─────────── CENTER: Tabbed view (Report ↔ PDF) ─────────── #}
+  <main class="lg:col-span-6">
+    <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
+      {# Tab strip #}
+      <div class="border-b border-slate-200 px-3 pt-2 flex gap-1">
+        <button class="view-tab active px-3 py-2 text-sm font-medium rounded-t-md border-b-2 border-brand text-brand-dark flex items-center gap-1.5" data-view="report">
+          <i data-lucide="layout-list" class="w-3.5 h-3.5"></i> Report
+        </button>
+        {% if doc.file_ext == ".pdf" %}
+        <button class="view-tab px-3 py-2 text-sm font-medium rounded-t-md border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-1.5" data-view="pdf">
+          <i data-lucide="file" class="w-3.5 h-3.5"></i> PDF
+        </button>
+        {% endif %}
+      </div>
+
+      {# Report panel #}
+      <div id="view-report" class="view-pane p-5 space-y-6 overflow-y-auto doc-pane">
+        {# 1. SUMMARY — what the document is about (read this first) #}
+        <section id="section-summary">
+          <h2 class="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+            <i data-lucide="file-text" class="w-4 h-4 text-slate-500"></i> Executive Summary
+          </h2>
+          <p class="text-slate-800 leading-relaxed">{{ analysis.executive_summary }}</p>
+          <p class="text-xs text-slate-500 mt-2"><strong>Purpose.</strong> {{ analysis.purpose }}</p>
+        </section>
+
+        {# 2. RED FLAGS — after the summary, so the reader knows the document first #}
+        {% if analysis.red_flags %}
+        <section id="section-flags">
+          <h2 class="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-red-600"></i> Red Flags
+          </h2>
+          <ul class="space-y-2.5">
+            {% for f in analysis.red_flags %}
+            <li class="border border-red-100 bg-red-50/50 rounded-lg p-3">
+              <div class="flex items-start gap-2">
+                <i data-lucide="flag" class="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0"></i>
+                <div class="flex-1">
+                  <p class="font-medium text-slate-900">{{ f.title }}</p>
+                  <p class="text-sm text-slate-700 mt-1">{{ f.description }}</p>
+                  <div class="mt-2 flex items-center gap-2 text-xs text-slate-500">
+                    <span class="px-2 py-0.5 rounded bg-white border border-red-100">{{ f.severity }} severity</span>
+                    {% if f.page %}<button class="page-jump text-brand-dark hover:underline" data-page="{{ f.page }}">Page {{ f.page }}</button>{% endif %}
+                  </div>
+                </div>
+              </div>
+            </li>
+            {% endfor %}
+          </ul>
+        </section>
+        {% endif %}
+
+        {# 2.5 PROPERTY PROFILE (only when matter_type=property) #}
+        {% if analysis.property_details %}
+        {% set pd = analysis.property_details %}
+        <section id="section-property" class="border border-amber-100 bg-amber-50/40 rounded-xl p-4">
+          <h2 class="text-sm font-semibold text-slate-700 mb-3 flex items-center gap-2">
+            <i data-lucide="home" class="w-4 h-4 text-amber-700"></i> Property Profile
+            {% if pd.property_doc_type and pd.property_doc_type != "Not specified" %}
+            <span class="ml-1 text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">{{ pd.property_doc_type }}</span>
+            {% endif %}
+          </h2>
+
+          {# Property-specific risk heatmap #}
+          {% if pd.property_risk %}
+          {% set p_dims = [
+            ("Ownership",     pd.property_risk.ownership),
+            ("Documentation", pd.property_risk.documentation),
+            ("Encumbrance",   pd.property_risk.encumbrance),
+            ("Compliance",    pd.property_risk.compliance),
+          ] %}
+          <div class="bg-white border border-amber-100 rounded-lg p-3 mb-3">
+            <div class="text-xs font-semibold uppercase tracking-wider text-amber-700 mb-2">Property Risk</div>
+            <div class="space-y-1.5">
+              {% for label, val in p_dims %}
+              {% set color = "bg-red-500" if val >= 61 else ("bg-amber-500" if val >= 31 else ("bg-emerald-500" if val > 0 else "bg-slate-300")) %}
+              <div class="flex items-center gap-2 text-xs">
+                <span class="text-slate-600 w-24 flex-shrink-0">{{ label }}</span>
+                <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full {{ color }}" style="width: {{ val }}%"></div>
+                </div>
+                <span class="text-slate-500 w-8 text-right">{{ val }}</span>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+
+          {# Identification + ownership + registration + encumbrance — key/value grid #}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm">
+            {% macro kv(label, value, icon=None) %}
+              {% if value %}
+              <div class="flex items-start gap-2 py-1 border-b border-amber-100">
+                {% if icon %}<i data-lucide="{{ icon }}" class="w-3.5 h-3.5 text-slate-400 mt-1 flex-shrink-0"></i>{% endif %}
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs text-slate-500">{{ label }}</div>
+                  <div class="font-medium text-slate-900 break-words">{{ value }}</div>
+                </div>
+              </div>
+              {% endif %}
+            {% endmacro %}
+
+            {{ kv("Property Address", pd.property_address if pd.property_address != "Not specified" else None, "map-pin") }}
+            {{ kv("Survey Number", pd.survey_number, "ruler") }}
+            {{ kv("Khata Number", pd.khata_number, "hash") }}
+            {{ kv("Extent / Area", pd.extent, "scaling") }}
+            {{ kv("Current Owner", pd.current_owner, "user-check") }}
+            {{ kv("Registration Number", pd.registration_number, "stamp") }}
+            {{ kv("Registration Date", pd.registration_date, "calendar") }}
+            {{ kv("Sub-Registrar Office", pd.sub_registrar_office, "building-2") }}
+          </div>
+
+          {# Status pills + lists #}
+          <div class="mt-3 flex flex-wrap gap-2 text-xs">
+            {% if pd.ownership_status and pd.ownership_status != "Unknown" %}
+            {% set os_color = {"Verified": "bg-emerald-50 text-emerald-700", "Unclear": "bg-amber-50 text-amber-700", "Concerns": "bg-red-50 text-red-700"}[pd.ownership_status] %}
+            <span class="px-2 py-0.5 rounded {{ os_color }}">
+              Ownership: {{ pd.ownership_status }}{% if pd.ownership_chain_complete %} · Chain complete{% else %} · Chain incomplete{% endif %}
+            </span>
+            {% endif %}
+            {% if pd.encumbrance_status and pd.encumbrance_status != "Unknown" %}
+            {% set ec_color = {"Clear": "bg-emerald-50 text-emerald-700", "Has encumbrance": "bg-red-50 text-red-700"}[pd.encumbrance_status] %}
+            <span class="px-2 py-0.5 rounded {{ ec_color }}">
+              Encumbrance: {{ pd.encumbrance_status }}
+            </span>
+            {% endif %}
+          </div>
+
+          {% if pd.previous_owners %}
+          <div class="mt-3">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Previous Owners (Title Chain)</div>
+            <ul class="text-sm text-slate-700 space-y-1">
+              {% for o in pd.previous_owners %}<li class="flex items-center gap-2"><i data-lucide="chevron-right" class="w-3 h-3 text-slate-400"></i>{{ o }}</li>{% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          {% if pd.encumbrances %}
+          <div class="mt-3">
+            <div class="text-xs font-semibold uppercase tracking-wider text-red-700 mb-1">Encumbrances</div>
+            <ul class="text-sm text-slate-700 space-y-1">
+              {% for e in pd.encumbrances %}<li class="flex items-start gap-2"><i data-lucide="alert-octagon" class="w-3.5 h-3.5 text-red-600 mt-0.5"></i>{{ e }}</li>{% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          {% if pd.missing_documents %}
+          <div class="mt-3">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Missing Documents to Obtain</div>
+            <ul class="text-sm text-slate-700 space-y-1">
+              {% for m in pd.missing_documents %}<li class="flex items-start gap-2"><i data-lucide="file-minus" class="w-3.5 h-3.5 text-amber-600 mt-0.5"></i>{{ m }}</li>{% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+
+          {% if pd.verification_checklist %}
+          <div class="mt-3">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">Verification Checklist</div>
+            <ul class="text-sm space-y-1">
+              {% for v in pd.verification_checklist %}
+              {% set vc = {"verified": ("check-circle", "text-emerald-600"), "missing": ("x-circle", "text-red-600"), "unclear": ("help-circle", "text-amber-600")}[v.status] %}
+              <li class="flex items-start gap-2">
+                <i data-lucide="{{ vc[0] }}" class="w-3.5 h-3.5 {{ vc[1] }} mt-0.5"></i>
+                <div>
+                  <span class="text-slate-800">{{ v.label }}</span>
+                  {% if v.note %}<span class="text-slate-500 text-xs"> — {{ v.note }}</span>{% endif %}
+                </div>
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% endif %}
+        </section>
+        {% endif %}
+
+        {# 3. PARTIES #}
+        {% if analysis.parties %}
+        <section id="section-parties">
+          <h2 class="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-slate-500"></i> Parties
+          </h2>
+          <ul class="divide-y divide-slate-100">
+            {% for p in analysis.parties %}
+            <li class="py-2 flex items-center justify-between text-sm">
+              <span class="font-medium text-slate-800">{{ p.name }}</span>
+              <span class="text-slate-500">{{ p.role }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </section>
+        {% endif %}
+
+        {# 4. DATES #}
+        {% if analysis.important_dates %}
+        <section id="section-dates">
+          <h2 class="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+            <i data-lucide="calendar" class="w-4 h-4 text-slate-500"></i> Important Dates
+          </h2>
+          <ul class="divide-y divide-slate-100">
+            {% for d in analysis.important_dates %}
+            <li class="py-2 flex items-center justify-between text-sm">
+              <span class="text-slate-700">{{ d.label }}</span>
+              <span class="font-medium text-slate-900">
+                {{ d.value }}
+                {% if d.page %}<button class="page-jump text-xs text-brand ml-2 hover:underline" data-page="{{ d.page }}">p. {{ d.page }}</button>{% endif %}
+              </span>
+            </li>
+            {% endfor %}
+          </ul>
+        </section>
+        {% endif %}
+
+        {# 5. FINANCIAL TERMS #}
+        {% if analysis.financial_terms %}
+        <section id="section-money">
+          <h2 class="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+            <i data-lucide="wallet" class="w-4 h-4 text-slate-500"></i> Financial Terms
+          </h2>
+          <table class="w-full text-sm">
+            <tbody class="divide-y divide-slate-100">
+              {% for ft in analysis.financial_terms %}
+              <tr>
+                <td class="py-2 text-slate-700">{{ ft.label }}</td>
+                <td class="py-2 font-medium text-slate-900 text-right">{{ ft.amount }}</td>
+                <td class="py-2 text-xs text-slate-500 text-right pl-3">
+                  {{ ft.notes or "" }}
+                  {% if ft.page %}<button class="page-jump text-brand hover:underline" data-page="{{ ft.page }}">(p. {{ ft.page }})</button>{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </section>
+        {% endif %}
+
+        {# 6. CLAUSES #}
+        {% set clause_blocks = [
+          ("Termination",          analysis.termination,    "log-out"),
+          ("Renewal",              analysis.renewal,        "rotate-cw"),
+          ("Liability & Indemnity",analysis.liability,      "shield"),
+          ("Confidentiality",      analysis.confidentiality,"lock"),
+        ] %}
+        {% set has_clauses = (analysis.termination or analysis.renewal or analysis.liability or analysis.confidentiality or analysis.other_clauses) %}
+        {% if has_clauses %}
+        <section id="section-clauses">
+          <h2 class="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+            <i data-lucide="book-open" class="w-4 h-4 text-slate-500"></i> Clauses
+          </h2>
+          <div class="space-y-2">
+            {% for label, clause, icon in clause_blocks %}
+            {% if clause %}
+            <details class="border border-slate-200 rounded-lg group" open>
+              <summary class="px-3 py-2 cursor-pointer text-sm font-medium flex items-center gap-2 hover:bg-slate-50 rounded-lg">
+                <i data-lucide="{{ icon }}" class="w-4 h-4 text-slate-500"></i>
+                {{ label }}
+                {% if clause.page %}<button class="page-jump text-xs text-brand ml-auto mr-2 hover:underline" data-page="{{ clause.page }}">p. {{ clause.page }}</button>{% endif %}
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition"></i>
+              </summary>
+              <div class="px-3 pb-3 pt-1 text-sm text-slate-700">
+                <p>{{ clause.summary }}</p>
+                {% if clause.excerpt %}
+                <blockquote class="mt-2 border-l-2 border-slate-300 pl-3 text-slate-600 italic text-xs">"{{ clause.excerpt }}"</blockquote>
+                {% endif %}
+                <button class="eli15-btn mt-2 text-xs text-brand-dark hover:underline inline-flex items-center gap-1"
+                        data-text="{{ clause.summary }}{% if clause.excerpt %} — Excerpt: {{ clause.excerpt }}{% endif %}">
+                  <i data-lucide="sparkles" class="w-3 h-3"></i> Explain in plain English
+                </button>
+              </div>
+            </details>
+            {% endif %}
+            {% endfor %}
+
+            {% for c in analysis.other_clauses %}
+            <details class="border border-slate-200 rounded-lg group">
+              <summary class="px-3 py-2 cursor-pointer text-sm font-medium flex items-center gap-2 hover:bg-slate-50 rounded-lg">
+                <i data-lucide="bookmark" class="w-4 h-4 text-slate-500"></i>
+                {{ c.name }}
+                {% if c.page %}<button class="page-jump text-xs text-brand ml-auto mr-2 hover:underline" data-page="{{ c.page }}">p. {{ c.page }}</button>{% endif %}
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 group-open:rotate-180 transition"></i>
+              </summary>
+              <div class="px-3 pb-3 pt-1 text-sm text-slate-700">
+                <p>{{ c.summary }}</p>
+                {% if c.excerpt %}
+                <blockquote class="mt-2 border-l-2 border-slate-300 pl-3 text-slate-600 italic text-xs">"{{ c.excerpt }}"</blockquote>
+                {% endif %}
+              </div>
+            </details>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+
+        {# 7. RECOMMENDATIONS + QUESTIONS #}
+        {% if analysis.recommendations or analysis.recommended_questions %}
+        <section id="section-recos">
+          {% if analysis.recommendations %}
+          <h2 class="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+            <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i> Recommendations
+          </h2>
+          <ul class="space-y-1.5 text-sm text-slate-700 mb-4">
+            {% for r in analysis.recommendations %}
+            <li class="flex items-start gap-2">
+              <i data-lucide="arrow-right" class="w-4 h-4 text-amber-500 mt-0.5 flex-shrink-0"></i>
+              <span>{{ r }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          {% if analysis.recommended_questions %}
+          <h2 class="text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2">
+            <i data-lucide="help-circle" class="w-4 h-4 text-brand"></i> Questions to Ask
+          </h2>
+          <ul class="space-y-1.5 text-sm text-slate-700">
+            {% for q in analysis.recommended_questions %}
+            <li class="flex items-start gap-2 group cursor-pointer ask-shortcut" data-q="{{ q }}">
+              <i data-lucide="message-square" class="w-4 h-4 text-brand mt-0.5 flex-shrink-0"></i>
+              <span class="group-hover:text-brand-dark underline-offset-2 group-hover:underline">{{ q }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </section>
+        {% endif %}
+
+        {% if analysis.notes %}
+        <p class="text-xs text-slate-500 pt-2 border-t border-slate-100">{{ analysis.notes }}</p>
+        {% endif %}
+      </div>
+
+      {# PDF viewer panel (only for .pdf) #}
+      {% if doc.file_ext == ".pdf" %}
+      <div id="view-pdf" class="view-pane hidden" style="height: 78vh;">
+        <iframe id="pdf-iframe"
+                src="/api/doc/{{ doc.doc_id }}/file#toolbar=1&navpanes=0"
+                class="w-full h-full"
+                style="border: 0;"></iframe>
+      </div>
+      {% endif %}
+    </div>
+  </main>
+
+  {# ─────────── RIGHT: Ask AI chat ─────────── #}
+  <aside class="lg:col-span-3">
+    <div class="bg-white border border-slate-200 rounded-xl flex flex-col chat-panel">
+      <div class="px-4 py-3 border-b border-slate-200">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-semibold flex items-center gap-2">
+            <i data-lucide="message-square" class="w-4 h-4 text-brand"></i> Ask AI
+          </h2>
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+            <input id="deep-toggle" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-300">
+            Deep search
+          </label>
+        </div>
+        <div class="flex items-center gap-1 text-xs">
+          <i data-lucide="globe" class="w-3 h-3 text-slate-400"></i>
+          <span class="text-slate-500 mr-1">Reply:</span>
+          {% for code, label in [("en","EN"),("hi","HI"),("kn","KN")] %}
+          <button type="button"
+                  class="reply-lang-btn px-1.5 py-0.5 rounded {% if loop.first %}bg-brand text-white{% else %}text-slate-700 hover:bg-slate-100{% endif %}"
+                  data-lang="{{ code }}">{{ label }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div id="chat-log" class="flex-1 overflow-y-auto p-4 space-y-4 text-sm">
+        <div class="text-slate-500 text-xs">
+          Ask anything about this document. Citations link to pages in the PDF.
+        </div>
+      </div>
+
+      <form id="chat-form" class="border-t border-slate-200 p-3 flex items-center gap-2">
+        <input id="chat-input" type="text"
+               placeholder="e.g. What's the notice period?"
+               class="flex-1 px-3 py-2 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-brand-light" />
+        <button class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-brand text-white hover:bg-brand-dark">
+          <i data-lucide="send-horizontal" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+  </aside>
+</div>
+
+{% endif %}
+
+{# ELI15 modal #}
+<div id="eli15-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-30 p-4">
+  <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[80vh] flex flex-col">
+    <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+      <h3 class="font-semibold flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4 text-brand"></i> Explain in plain English
+      </h3>
+      <button id="eli15-close" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <div id="eli15-body" class="px-5 py-4 overflow-y-auto text-sm text-slate-800 leading-relaxed">
+      <div class="text-slate-500 inline-flex items-center gap-2"><i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Rewriting…</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.LEGALAI_DOC_ID = "{{ doc.doc_id }}";
+  window.LEGALAI_DOC_EXT = "{{ doc.file_ext }}";
+</script>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/doc.js') }}"></script>
+{% endblock %}

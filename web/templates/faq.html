@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}FAQ — Catalyst LegalAI™{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <div class="text-center mb-10">
+    <span class="text-sm font-bold text-brand uppercase tracking-widest">Help</span>
+    <h1 class="mt-2 text-4xl font-extrabold tracking-tight">Frequently asked questions</h1>
+    <p class="mt-3 text-slate-600">Everything you need to know about Catalyst LegalAI.</p>
+  </div>
+
+  {% set faqs = [
+    ('What is Catalyst LegalAI?',
+     'It is an AI copilot for legal documents. Upload a contract, lease, NDA, employment offer or Indian property document, and it produces a structured, risk-first report in seconds — then you can ask questions about the document and get answers with page citations.'),
+    ('What types of documents can I upload?',
+     'PDF, Word (DOCX) and scanned images. For scanned or photographed documents, OCR extracts the text automatically. The current upload limit is 25 MB per file.'),
+    ('Is this a substitute for a lawyer?',
+     'No. Catalyst LegalAI provides AI-generated analysis for informational purposes only. It helps you understand and spot risks faster, but it is not legal advice and not a substitute for a qualified lawyer.'),
+    ('How accurate is the analysis?',
+     'The AI is strong at summarizing, classifying clauses, and surfacing risks, and every chat answer cites the page it came from so you can verify it. Always review important decisions against the original document and professional advice.'),
+    ('Which languages are supported?',
+     'Reports and chat answers can be shown in English, Hindi (हिन्दी) and Kannada (ಕನ್ನಡ). Names, dates, amounts and clause excerpts always stay verbatim from the source document.'),
+    ('Is my data private?',
+     'Your documents belong to your account and are not visible to other users. Documents are processed to generate your analysis and are not sold. See our Privacy Policy for details.'),
+    ('How does the free plan work?',
+     'New accounts get 5 free document analyses. When you need more, contact us on WhatsApp to upgrade and we will raise your limit.'),
+    ('How do I upgrade or get more documents?',
+     'Tap “Upgrade on WhatsApp” in the app (or visit the Contact page), message us with your account email, and we will increase your document limit.'),
+    ('Can I compare two versions of a contract?',
+     'Yes. Inside a matter with two or more ready documents, use “Compare versions” to get a side-by-side diff with a risk delta and what changed in each version.'),
+    ('Can I download the report?',
+     'Yes — every report can be exported as a branded PDF, in the language you are currently viewing.')
+  ] %}
+
+  <div class="space-y-3" id="faqList">
+    {% for q, a in faqs %}
+    <div class="rounded-xl2 border border-slate-100 bg-white shadow-sm overflow-hidden">
+      <button class="faq-q w-full flex items-center justify-between gap-4 px-5 py-4 text-left font-semibold hover:bg-slate-50">
+        <span>{{ q }}</span>
+        <i data-lucide="chevron-down" class="faq-chevron w-5 h-5 text-slate-400 flex-shrink-0 transition-transform"></i>
+      </button>
+      <div class="faq-a hidden px-5 pb-4 text-sm text-slate-600 leading-relaxed">{{ a }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="mt-10 text-center">
+    <p class="text-slate-600">Still have questions?</p>
+    <a href="/contact" class="mt-3 inline-flex items-center gap-2 brand-gradient text-white font-semibold px-5 py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25">
+      <i data-lucide="message-circle" class="w-4 h-4"></i> Contact support
+    </a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('.faq-q').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var ans = btn.parentElement.querySelector('.faq-a');
+      var chev = btn.querySelector('.faq-chevron');
+      var open = ans.classList.toggle('hidden');
+      chev.style.transform = open ? '' : 'rotate(180deg)';
+    });
+  });
+</script>
+{% endblock %}

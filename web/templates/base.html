@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Catalyst LegalAI™{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+            colors: {
+              brand:   { DEFAULT: '#6f42c1', dark: '#5a32a3', light: '#8b5cf6' },
+              indigo2: '#6366f1',
+              magenta: '#d6219e',
+              ink:     '#1a1a1a',
+            },
+            boxShadow: {
+              soft: '0 10px 30px rgba(0,0,0,0.08)',
+              nav:  '0 10px 30px rgba(0,0,0,0.05)',
+            },
+            borderRadius: { xl2: '16px', xl3: '20px' },
+          }
+        }
+      }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+    <style>
+      body { font-family: 'Plus Jakarta Sans', sans-serif; }
+      .brand-gradient { background: linear-gradient(135deg, #d6219e 0%, #6f42c1 60%, #5a32a3 100%); }
+      .brand-text-gradient { background: linear-gradient(135deg, #d6219e, #6f42c1); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+      /* Document page panels: fixed-height 3-panel on desktop, natural stacking on mobile */
+      .doc-pane { max-height: 78vh; }
+      .chat-panel { height: 82vh; }
+      @media (max-width: 1023px) {
+        .doc-pane { max-height: none; }
+        .chat-panel { height: auto; min-height: 65vh; }
+        main { padding-left: 1rem; padding-right: 1rem; }
+      }
+      /* Report: flash-highlight a section when its nav item is clicked */
+      .section-flash { animation: sectionFlash 2.2s ease-out; border-radius: 12px; }
+      @keyframes sectionFlash {
+        0%   { background: rgba(111,66,193,.16); box-shadow: 0 0 0 8px rgba(111,66,193,.16); }
+        70%  { background: rgba(111,66,193,.10); box-shadow: 0 0 0 8px rgba(111,66,193,.10); }
+        100% { background: transparent;          box-shadow: 0 0 0 8px transparent; }
+      }
+      .section-nav-link.nav-active { background: #f5f3ff; color: #6f42c1; font-weight: 600; }
+      /* Uncertain-text highlighting (OCR / translation) */
+      .unc-view { white-space: pre-wrap; word-break: break-word; }
+      mark.unc { background: #fef3c7; color: #92400e; border-radius: 3px; padding: 0 2px; }
+      /* Sidebar shell */
+      #sidebar { transition: transform .25s ease, width .2s ease; }
+      @media (min-width: 1024px) {
+        #appShell { padding-left: 16rem; transition: padding-left .2s ease; }
+        body.sb-collapsed #appShell { padding-left: 4.75rem; }
+        body.sb-collapsed #sidebar { width: 4.75rem; }
+        body.sb-collapsed .sb-label, body.sb-collapsed .sb-only-expanded { display: none; }
+        body.sb-collapsed .sb-item { justify-content: center; }
+        body.sb-collapsed #sbCollapse { margin-left: auto; margin-right: auto; }
+        body.sb-collapsed #sbCollapse i { transform: rotate(180deg); }
+      }
+    </style>
+  </head>
+  <body class="bg-slate-50 text-ink min-h-screen">
+    {% if me %}
+    {% set p = request.path %}
+    {% set nav = [
+      ('/catalystgpt', 'sparkles', 'CatalystGPT', p.startswith('/catalystgpt')),
+      ('/', 'scan-search', 'Document Analyser', p == '/' or p.startswith('/doc') or p.startswith('/client') or p.startswith('/matter')),
+      ('/contract-intelligence', 'git-compare-arrows', 'Compare', p.startswith('/contract-intelligence')),
+      ('/ai-document-builder', 'file-pen-line', 'Document Builder', p.startswith('/ai-document-builder')),
+      ('/voice-to-document', 'mic', 'Voice to Document', p.startswith('/voice-to-document')),
+      ('/data-analyst', 'bar-chart-3', 'Data Analyst', p.startswith('/data-analyst')),
+      ('/translate', 'languages', 'Translate', p.startswith('/translate')),
+      ('/image-to-text', 'scan-text', 'Image to Text', p.startswith('/image-to-text')),
+      ('/document-clone', 'copy-plus', 'Document Clone', p.startswith('/document-clone')),
+      ('/vault', 'archive', 'Document Vault', p.startswith('/vault')),
+      ('/creative-studio', 'wand-sparkles', 'Creative Studio', p.startswith('/creative-studio')),
+      ('/brand-kit', 'palette', 'Brand Kit', p.startswith('/brand-kit')),
+      ('/home', 'home', 'Home', p.startswith('/home')),
+    ] %}
+
+    <!-- Mobile backdrop -->
+    <div id="sbBackdrop" class="fixed inset-0 bg-black/40 z-40 hidden lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar"
+           class="fixed top-0 left-0 h-screen w-64 bg-white border-r border-slate-200 z-50 flex flex-col -translate-x-full lg:translate-x-0">
+      <div class="h-16 flex items-center gap-2.5 px-4 border-b border-slate-100 flex-shrink-0">
+        <a href="/" class="flex items-center gap-2.5 min-w-0 sb-only-expanded">
+          <img src="{{ url_for('static', filename='images/catalyst-logo.png') }}" alt="Catalyst" class="h-8 w-auto flex-shrink-0" />
+        </a>
+        <button id="sbCollapse" title="Collapse sidebar"
+                class="hidden lg:inline-flex ml-auto w-7 h-7 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-brand items-center justify-center">
+          <i data-lucide="chevrons-left" class="w-4 h-4"></i>
+        </button>
+        <button id="sbClose" class="lg:hidden ml-auto w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 inline-flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        {% for href, icon, label, active in nav %}
+        <a href="{{ href }}" title="{{ label }}"
+           class="sb-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium {{ 'bg-violet-50 text-brand' if active else 'text-slate-600 hover:bg-slate-50 hover:text-brand' }}">
+          <i data-lucide="{{ icon }}" class="w-5 h-5 flex-shrink-0"></i> <span class="sb-label">{{ label }}</span>
+        </a>
+        {% endfor %}
+        {% if me.is_admin %}
+        <a href="/admin" title="Admin"
+           class="sb-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium {{ 'bg-violet-50 text-brand' if p.startswith('/admin') else 'text-slate-600 hover:bg-slate-50 hover:text-brand' }}">
+          <i data-lucide="shield" class="w-5 h-5 flex-shrink-0"></i> <span class="sb-label">Admin</span>
+        </a>
+        {% endif %}
+      </nav>
+
+      <!-- Wallet balance -->
+      <div class="px-3 py-3 border-t border-slate-100 flex-shrink-0 space-y-1">
+        <a href="/wallet" title="Wallet — Add Credits" class="sb-only-expanded flex items-center justify-between px-2 pb-1 group">
+          {% if token_unlimited %}
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-violet-50 text-brand">
+            <i data-lucide="infinity" class="w-3.5 h-3.5"></i> Unlimited
+          </span>
+          {% else %}
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ 'bg-rose-50 text-rose-600' if token_balance <= low_balance_threshold else 'bg-violet-50 text-brand' }}">
+            <i data-lucide="coins" class="w-3.5 h-3.5"></i> <span id="sbBalanceNum">{{ token_balance }}</span> tokens
+          </span>
+          <span class="text-xs text-brand font-semibold opacity-0 group-hover:opacity-100 transition">+ Add</span>
+          {% endif %}
+        </a>
+        <a href="/profile" title="My account"
+           class="sb-item flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 {{ 'bg-violet-50' if p.startswith('/profile') }}">
+          <span class="w-8 h-8 rounded-full brand-gradient text-white text-xs font-bold inline-flex items-center justify-center flex-shrink-0">{{ (me.name or me.email)[:1] | upper }}</span>
+          <span class="sb-label min-w-0">
+            <span class="block text-sm font-semibold truncate">{{ me.name or 'My account' }}</span>
+            <span class="block text-xs text-slate-500 truncate">{{ me.email }}</span>
+          </span>
+        </a>
+        <a href="/logout" title="Sign out"
+           class="sb-item flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50">
+          <i data-lucide="log-out" class="w-5 h-5 flex-shrink-0"></i> <span class="sb-label">Sign out</span>
+        </a>
+      </div>
+    </aside>
+    {% endif %}
+
+    <div id="appShell">
+      {% if me %}
+      <!-- Mobile top bar -->
+      <div class="lg:hidden sticky top-0 z-30 bg-white border-b border-slate-200 h-14 flex items-center gap-3 px-4 shadow-nav">
+        <button id="sbOpen" class="w-9 h-9 rounded-lg text-slate-600 hover:bg-slate-100 inline-flex items-center justify-center">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <a href="/" class="flex items-center gap-2"><img src="{{ url_for('static', filename='images/catalyst-logo.png') }}" alt="Catalyst" class="h-7 w-auto" /></a>
+        <a href="/wallet" class="ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold {{ 'bg-violet-50 text-brand' if token_unlimited else ('bg-rose-50 text-rose-600' if token_balance <= low_balance_threshold else 'bg-violet-50 text-brand') }}">
+          {% if token_unlimited %}<i data-lucide="infinity" class="w-3.5 h-3.5"></i> Unlimited{% else %}<i data-lucide="coins" class="w-3.5 h-3.5"></i> <span id="mBalanceNum">{{ token_balance }}</span>{% endif %}
+        </a>
+      </div>
+      {% else %}
+      <header class="border-b border-slate-200 bg-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center">
+          <a href="/" class="flex items-center gap-2"><img src="{{ url_for('static', filename='images/catalyst-logo.png') }}" alt="Catalyst" class="h-8 w-auto" /></a>
+        </div>
+      </header>
+      {% endif %}
+
+      <main class="max-w-7xl mx-auto px-6 py-8">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="border-t border-slate-200 mt-16">
+        <div class="max-w-7xl mx-auto px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+          <span>Catalyst LegalAI™ — for informational purposes only. Not a substitute for professional legal advice.</span>
+          <nav class="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <a href="/about" class="hover:text-brand">About</a>
+            <a href="/faq" class="hover:text-brand">FAQ</a>
+            <a href="/contact" class="hover:text-brand">Contact</a>
+            <a href="/terms" class="hover:text-brand">Terms</a>
+            <a href="/privacy" class="hover:text-brand">Privacy</a>
+          </nav>
+        </div>
+      </footer>
+    </div>
+
+    {% if me %}
+    <script>
+      window.TOKENS = {
+        costs: {{ token_costs | tojson }},
+        balance: {{ token_balance }},
+        unlimited: {{ token_unlimited | tojson }},
+        low: {{ low_balance_threshold }}
+      };
+    </script>
+
+    <!-- Token estimate / insufficient-balance modal -->
+    <div id="tokenModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-[60] p-4">
+      <div class="bg-white rounded-xl3 shadow-soft w-full max-w-sm p-6 text-center">
+        <div class="w-14 h-14 rounded-2xl brand-gradient text-white mx-auto flex items-center justify-center mb-4">
+          <i data-lucide="coins" class="w-7 h-7"></i>
+        </div>
+        <h3 id="tkTitle" class="text-lg font-bold">Estimated credit usage</h3>
+        <p id="tkBody" class="text-slate-500 mt-2 text-sm"></p>
+        <div class="mt-6 flex flex-col gap-2">
+          <button id="tkProceed" class="brand-gradient text-white font-semibold py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 inline-flex items-center justify-center gap-2"></button>
+          <button id="tkCancel" class="text-slate-500 hover:text-slate-700 text-sm font-medium py-1.5">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Legacy out-of-credits modal (used as a fallback on a 402 from the server) -->
+    <div id="upgradeModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-xl3 shadow-soft w-full max-w-md p-7 text-center">
+        <div class="w-14 h-14 rounded-2xl brand-gradient text-white mx-auto flex items-center justify-center mb-4">
+          <i data-lucide="coins" class="w-7 h-7"></i>
+        </div>
+        <h3 class="text-xl font-bold">You're out of tokens</h3>
+        <p class="text-slate-500 mt-2 text-sm" id="upgradeMsg">
+          Add credits to keep using AI services.
+        </p>
+        <div class="mt-6 flex flex-col gap-2">
+          <a href="/wallet" class="brand-gradient text-white font-semibold py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 inline-flex items-center justify-center gap-2">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add Credits
+          </a>
+          <button id="upgradeClose" class="text-slate-500 hover:text-slate-700 text-sm font-medium py-1.5">Maybe later</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      window.LegalAILimit = function(data){
+        var m = document.getElementById('upgradeModal');
+        if (data && data.message) document.getElementById('upgradeMsg').textContent = data.message;
+        m.classList.remove('hidden'); m.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      };
+      document.getElementById('upgradeClose').onclick = function(){
+        var m = document.getElementById('upgradeModal'); m.classList.add('hidden'); m.classList.remove('flex');
+      };
+    </script>
+    {% endif %}
+
+    <script>lucide.createIcons();</script>
+    {% if me %}
+    <script>
+      // Sidebar: mobile drawer (open/close) + desktop collapse (persisted).
+      (function () {
+        var sb = document.getElementById('sidebar');
+        var backdrop = document.getElementById('sbBackdrop');
+        var openBtn = document.getElementById('sbOpen');
+        var closeBtn = document.getElementById('sbClose');
+        var collapseBtn = document.getElementById('sbCollapse');
+        if (!sb) return;
+        function openDrawer() { sb.classList.remove('-translate-x-full'); backdrop.classList.remove('hidden'); }
+        function closeDrawer() { sb.classList.add('-translate-x-full'); backdrop.classList.add('hidden'); }
+        if (openBtn) openBtn.addEventListener('click', openDrawer);
+        if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+        if (backdrop) backdrop.addEventListener('click', closeDrawer);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+        // close the drawer after navigating on mobile
+        sb.querySelectorAll('a[href]').forEach(function (a) {
+          a.addEventListener('click', function () { if (window.innerWidth < 1024) closeDrawer(); });
+        });
+        // desktop collapse
+        if (localStorage.getItem('sbCollapsed') === '1') document.body.classList.add('sb-collapsed');
+        if (collapseBtn) collapseBtn.addEventListener('click', function () {
+          var on = document.body.classList.toggle('sb-collapsed');
+          localStorage.setItem('sbCollapsed', on ? '1' : '0');
+        });
+      })();
+    </script>
+    <script src="{{ url_for('static', filename='js/share.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/uncertain.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/tokengate.js') }}"></script>
+    {% endif %}
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

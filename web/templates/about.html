@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}About — Catalyst LegalAI™{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto">
+  <div class="text-center mb-10">
+    <span class="text-sm font-bold text-brand uppercase tracking-widest">About us</span>
+    <h1 class="mt-2 text-4xl font-extrabold tracking-tight">Making legal documents <span class="brand-text-gradient">understandable</span></h1>
+  </div>
+
+  <div class="space-y-6 text-slate-600 leading-relaxed">
+    <p>
+      Legal documents run our lives — rental agreements, employment offers, NDAs, sale deeds, loan papers —
+      yet most people sign them without fully understanding what they mean. The language is dense, the risks
+      are buried, and a lawyer isn't always within reach.
+    </p>
+    <p>
+      <strong class="text-ink">Catalyst LegalAI</strong> was built to change that. Upload a document and, in
+      seconds, get a clear, risk-first breakdown: what it is, who's involved, the money and the dates, the
+      clauses that matter, and the red flags you should question — with every answer pointing back to the
+      exact page. You can ask follow-up questions in plain language, switch the report between English, Hindi
+      and Kannada, and compare two versions side by side.
+    </p>
+    <p>
+      Our goal isn't to replace lawyers — it's to help you walk into any document, or any conversation with a
+      lawyer, already understanding what you're looking at.
+    </p>
+  </div>
+
+  <div class="mt-12 grid sm:grid-cols-3 gap-5 text-center">
+    <div class="rounded-xl2 border border-slate-100 bg-white p-6 shadow-sm">
+      <i data-lucide="shield-check" class="w-7 h-7 text-brand mx-auto"></i>
+      <h3 class="mt-3 font-bold">Risk-first</h3>
+      <p class="text-sm text-slate-500 mt-1">We show you what to worry about, before the summary.</p>
+    </div>
+    <div class="rounded-xl2 border border-slate-100 bg-white p-6 shadow-sm">
+      <i data-lucide="languages" class="w-7 h-7 text-brand mx-auto"></i>
+      <h3 class="mt-3 font-bold">In your language</h3>
+      <p class="text-sm text-slate-500 mt-1">English, हिन्दी and ಕನ್ನಡ — built for India.</p>
+    </div>
+    <div class="rounded-xl2 border border-slate-100 bg-white p-6 shadow-sm">
+      <i data-lucide="lock" class="w-7 h-7 text-brand mx-auto"></i>
+      <h3 class="mt-3 font-bold">Private</h3>
+      <p class="text-sm text-slate-500 mt-1">Your documents stay tied to your account.</p>
+    </div>
+  </div>
+
+  <div class="mt-12 text-center">
+    <a href="/signup" class="inline-flex items-center gap-2 brand-gradient text-white font-semibold px-6 py-3 rounded-xl shadow-lg shadow-[#6f42c1]/25">
+      <i data-lucide="sparkles" class="w-4 h-4"></i> Try it free
+    </a>
+    <p class="mt-8 text-xs text-slate-400">A product by {{ company_name }}.</p>
+  </div>
+</div>
+{% endblock %}

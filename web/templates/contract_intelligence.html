@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% block title %}Compare — Catalyst LegalAI™{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold flex items-center gap-2">
+      <i data-lucide="git-compare-arrows" class="w-6 h-6 text-brand"></i> Compare
+    </h1>
+    <p class="text-slate-500 text-sm mt-1">Compare documents, validate requested changes, and analyze differences — powered by AI.</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex flex-wrap gap-2 mb-6 border-b border-slate-200">
+    <button class="ci-tab" data-mode="version">
+      <i data-lucide="history" class="w-4 h-4"></i> Version Review
+    </button>
+    <button class="ci-tab" data-mode="validate">
+      <i data-lucide="clipboard-check" class="w-4 h-4"></i> Change Validation
+    </button>
+    <button class="ci-tab" data-mode="compare">
+      <i data-lucide="files" class="w-4 h-4"></i> Comparative Analysis
+    </button>
+  </div>
+
+  <p id="modeDesc" class="text-sm text-slate-600 mb-5"></p>
+
+  <!-- Upload widgets -->
+  <div class="grid sm:grid-cols-2 gap-4">
+    <div class="ci-drop" data-slot="a">
+      <input type="file" class="hidden" accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,.tiff,.bmp" />
+      <i data-lucide="upload-cloud" class="w-8 h-8 text-brand"></i>
+      <div class="mt-2 font-semibold text-sm" data-label="a">Document A</div>
+      <div class="text-xs text-slate-400 mt-0.5 ci-filename">Drag a file here or click to choose</div>
+    </div>
+    <div class="ci-drop" data-slot="b">
+      <input type="file" class="hidden" accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,.tiff,.bmp" />
+      <i data-lucide="upload-cloud" class="w-8 h-8 text-brand"></i>
+      <div class="mt-2 font-semibold text-sm" data-label="b">Document B</div>
+      <div class="text-xs text-slate-400 mt-0.5 ci-filename">Drag a file here or click to choose</div>
+    </div>
+  </div>
+
+  <div id="notesWrap" class="mt-4 hidden">
+    <label class="block text-sm font-medium text-slate-700 mb-1">Change request notes <span class="text-slate-400 font-normal">(optional)</span></label>
+    <textarea id="changeNotes" rows="3" placeholder="e.g. Reduce confidentiality term to 3 years. Cap liability at ₹5,00,000. Change governing law to Karnataka."
+      class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-brand focus:ring-2 focus:ring-brand/20 outline-none text-sm"></textarea>
+  </div>
+
+  <div class="mt-5 flex items-center gap-3">
+    <button id="runBtn" class="brand-gradient text-white font-semibold px-6 py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 inline-flex items-center gap-2 disabled:opacity-50">
+      <i data-lucide="sparkles" class="w-4 h-4"></i> <span id="runLabel">Compare</span>
+    </button>
+    <span class="text-xs text-slate-400">Each uploaded document uses 1 credit.</span>
+  </div>
+
+  <!-- Progress -->
+  <div id="ciProgress" class="hidden mt-6 rounded-xl2 border border-slate-100 bg-white p-5 shadow-sm">
+    <div class="flex items-center gap-2 text-sm font-medium text-slate-700"><i data-lucide="loader" class="w-4 h-4 text-brand animate-spin"></i> <span id="ciProgressText">Working…</span></div>
+  </div>
+  <div id="ciError" class="hidden mt-6 rounded-xl bg-rose-50 border border-rose-100 text-rose-700 px-4 py-3 text-sm"></div>
+
+  <!-- Results -->
+  <div id="ciResult" class="mt-6"></div>
+
+  <!-- History -->
+  <div id="ciHistory" class="mt-10"></div>
+</div>
+
+<style>
+  .ci-tab{ display:inline-flex; align-items:center; gap:.4rem; padding:.6rem .9rem; font-size:.875rem; font-weight:600; color:#64748b; border-bottom:2px solid transparent; margin-bottom:-1px; }
+  .ci-tab.active{ color:#6f42c1; border-bottom-color:#6f42c1; }
+  .ci-drop{ border:2px dashed #e2e8f0; border-radius:16px; padding:1.75rem 1rem; text-align:center; cursor:pointer; transition:.15s; background:#fff; display:flex; flex-direction:column; align-items:center; }
+  .ci-drop:hover, .ci-drop.drag{ border-color:#6f42c1; background:#faf5ff; }
+  .ci-drop.has-file{ border-style:solid; border-color:#6f42c1; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const MODES = {
+  version:  { run:'Compare Versions',  desc:'Upload the original and revised versions of the same document to see exactly what changed — added, removed and modified clauses, with risk impact.', labelA:'Original Version', labelB:'Revised Version', notes:false },
+  validate: { run:'Validate Changes',  desc:'Upload the original and revised documents (and optionally your change-request notes). The AI checks whether each requested change was completed, partial or missed — and flags any unrequested changes.', labelA:'Original Document', labelB:'Revised Document', notes:true },
+  compare:  { run:'Compare Documents', desc:'Compare any two separate documents to identify differences, missing clauses, commercial and risk gaps, and obligations.', labelA:'Document A', labelB:'Document B', notes:false },
+};
+let mode = 'version';
+// Per-mode state so switching tabs keeps each tab's uploads, notes and result.
+const state = {
+  version:  { a:null, b:null, notes:'', result:'', error:'' },
+  validate: { a:null, b:null, notes:'', result:'', error:'' },
+  compare:  { a:null, b:null, notes:'', result:'', error:'' },
+};
+const curr = () => state[mode];
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const esc = s => String(s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('.ci-tab').forEach(t=>t.classList.toggle('active', t.dataset.mode===m));
+  const cfg=MODES[m];
+  $('#modeDesc').textContent=cfg.desc;
+  document.querySelector('[data-label="a"]').textContent=cfg.labelA;
+  document.querySelector('[data-label="b"]').textContent=cfg.labelB;
+  $('#runLabel').textContent=cfg.run;
+  $('#notesWrap').classList.toggle('hidden', !cfg.notes);
+  $('#changeNotes').value = curr().notes || '';
+  renderDropzones();
+  // Restore this tab's saved result / error
+  $('#ciResult').innerHTML = curr().result || '';
+  const err=$('#ciError');
+  if(curr().error){ err.textContent=curr().error; err.classList.remove('hidden'); }
+  else { err.classList.add('hidden'); }
+  if(window.lucide) lucide.createIcons();
+}
+
+function renderDropzones(){
+  document.querySelectorAll('.ci-drop').forEach(drop=>{
+    const f=curr()[drop.dataset.slot];
+    if(f){ drop.classList.add('has-file'); drop.querySelector('.ci-filename').textContent=f.name; }
+    else { drop.classList.remove('has-file'); drop.querySelector('.ci-filename').textContent='Drag a file here or click to choose'; }
+  });
+}
+
+// File slots
+document.querySelectorAll('.ci-drop').forEach(drop=>{
+  const slot=drop.dataset.slot, input=drop.querySelector('input');
+  drop.addEventListener('click', ()=>input.click());
+  input.addEventListener('change', ()=>{ if(input.files[0]) setFile(drop,slot,input.files[0]); });
+  ['dragover','dragenter'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('drag');}));
+  ['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('drag');}));
+  drop.addEventListener('drop', ev=>{ if(ev.dataTransfer.files[0]) setFile(drop,slot,ev.dataTransfer.files[0]); });
+});
+function setFile(drop,slot,file){ curr()[slot]=file; renderDropzones(); }
+
+document.querySelectorAll('.ci-tab').forEach(t=>t.addEventListener('click',()=>setMode(t.dataset.mode)));
+$('#changeNotes').addEventListener('input', ()=>{ curr().notes = $('#changeNotes').value; });
+
+async function uploadDoc(file, who){
+  $('#ciProgressText').textContent=`Uploading ${who}: ${file.name}…`;
+  const fd=new FormData(); fd.append('file',file);
+  const r=await fetch('/api/upload',{method:'POST',body:fd});
+  const d=await r.json().catch(()=>({error:'Server error'}));
+  if(r.status===402||d.error==='free_limit_reached'){ if(window.LegalAILimit)window.LegalAILimit(d); throw new Error(d.message||'Free document limit reached.'); }
+  if(!r.ok||!d.job_id) throw new Error(d.error||'Upload failed');
+  while(true){
+    await sleep(700);
+    const s=await (await fetch('/api/jobs/'+d.job_id)).json();
+    $('#ciProgressText').textContent=`${who}: ${s.label||'Processing'}${s.detail?' — '+s.detail:''}`;
+    if(s.stage==='done') return s.doc_id;
+    if(s.stage==='error') throw new Error(s.error||'Processing failed');
+  }
+}
+
+$('#runBtn').addEventListener('click', async ()=>{
+  const rmode=mode, st=state[rmode];      // capture: user may switch tabs mid-run
+  st.error=''; st.result=''; $('#ciError').classList.add('hidden'); $('#ciResult').innerHTML='';
+  if(!st.a||!st.b){ showErr('Please choose both documents.'); return; }
+  // Wallet pre-flight (2 uploads are charged as reviews + the comparison itself)
+  if(window.TokenGate && !(await window.TokenGate.confirm('compare'))) return;
+  $('#runBtn').disabled=true; $('#ciProgress').classList.remove('hidden');
+  if(window.lucide) lucide.createIcons();
+  try{
+    const a=await uploadDoc(st.a,'Document A');
+    const b=await uploadDoc(st.b,'Document B');
+    $('#ciProgressText').textContent='Analyzing differences…';
+    const body={mode:rmode, doc_a_id:a, doc_b_id:b};
+    if(rmode==='validate') body.change_notes=st.notes||'';
+    const res=await (await fetch('/api/intel/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    if(res.error){ st.error=res.error; if(mode===rmode) showErr(res.error); if(window.LegalAILimit && res.required) window.LegalAILimit(res); }
+    else {
+      if(window.TokenGate) window.TokenGate.setBalance(res.balance);
+      const html = (rmode==='validate') ? buildValidation(res.result) : buildComparison(res.result);
+      st.result=html;                      // persist this tab's result
+      if(mode===rmode){ $('#ciResult').innerHTML=html; if(window.lucide) lucide.createIcons(); }
+      loadHistory();
+    }
+  }catch(e){ st.error=e.message; if(mode===rmode) showErr(e.message); }
+  finally{ $('#runBtn').disabled=false; $('#ciProgress').classList.add('hidden'); }
+});
+
+// ----------------------------------------------------------------- history
+const fmtDate = s => s ? new Date(s+'Z').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}) : '';
+
+async function loadHistory(){
+  const wrap=$('#ciHistory');
+  try{
+    const {items}=await (await fetch('/api/intel/history')).json();
+    if(!items||!items.length){ wrap.innerHTML=''; return; }
+    wrap.innerHTML=`<div class="flex items-center gap-2 mb-3"><i data-lucide="history" class="w-4 h-4 text-slate-500"></i><h2 class="font-semibold text-sm">Recent comparisons</h2></div>
+      <div class="space-y-2">`+items.map(it=>`
+      <div class="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3 hover:border-brand/40 transition">
+        <button data-open="${it.id}" class="flex-1 text-left min-w-0">
+          <div class="text-sm font-medium truncate">${esc(it.title)}</div>
+          <div class="text-xs text-slate-500 truncate">${esc(it.subtitle)} · ${fmtDate(it.created_at)}</div>
+        </button>
+        <button data-del="${it.id}" title="Delete" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      </div>`).join('')+`</div>`;
+    if(window.lucide) lucide.createIcons();
+  }catch(e){ /* ignore */ }
+}
+
+async function openHistory(id){
+  try{
+    const row=await (await fetch('/api/intel/history/'+id)).json();
+    if(row.error) return;
+    const d=row.data||{};
+    const html=(d.mode==='validate')?buildValidation(d.result):buildComparison(d.result);
+    $('#ciResult').innerHTML=`<div class="mb-3 text-xs text-slate-500 flex items-center gap-1.5"><i data-lucide="history" class="w-3.5 h-3.5"></i> Reopened from history: ${esc(d.doc_a_name||'')} ${esc((d.mode==='compare')?'vs':'→')} ${esc(d.doc_b_name||'')}</div>`+html;
+    if(window.lucide) lucide.createIcons();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){ /* ignore */ }
+}
+
+$('#ciHistory').addEventListener('click', async (e)=>{
+  const o=e.target.closest('[data-open]'); const del=e.target.closest('[data-del]');
+  if(o){ openHistory(o.dataset.open); }
+  else if(del){ if(!confirm('Delete this saved comparison?')) return; await fetch('/api/intel/history/'+del.dataset.del,{method:'DELETE'}); loadHistory(); }
+});
+
+function showErr(m){ curr().error=m; const el=$('#ciError'); el.textContent=m; el.classList.remove('hidden'); }
+const sevColor = s => ({High:'bg-rose-50 text-rose-700',Medium:'bg-amber-50 text-amber-700',Low:'bg-slate-100 text-slate-600'}[s]||'bg-slate-100 text-slate-600');
+
+function buildComparison(r){
+  const col=(title,icon,items,body)=>`<div class="rounded-xl2 border border-slate-100 bg-white p-4">
+      <div class="flex items-center gap-2 font-semibold text-sm mb-3"><i data-lucide="${icon}" class="w-4 h-4 text-brand"></i> ${title} <span class="ml-auto text-xs text-slate-400">${items.length}</span></div>
+      <div class="space-y-2">${items.length?items.map(body).join(''):'<p class="text-xs text-slate-400">None</p>'}</div></div>`;
+  const rd=r.risk_delta||{};
+  let html=`
+    <div class="rounded-xl2 brand-gradient text-white p-5 mb-4">
+      <div class="text-xs uppercase tracking-wide text-white/70">Verdict</div>
+      <div class="font-semibold mt-1">${esc(r.verdict)}</div>
+      <div class="mt-3 flex items-center gap-3 text-sm">
+        <span class="bg-white/20 rounded-lg px-2 py-1">Risk: ${esc(rd.a_level)} (${rd.a_score}) → ${esc(rd.b_level)} (${rd.b_score})</span>
+        <span class="bg-white/20 rounded-lg px-2 py-1">${esc((rd.direction||'').replace(/_/g,' '))}</span>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-3 gap-4">
+      ${col('Added in B','plus-circle',r.added||[],c=>`<div class="text-xs"><div class="font-medium">${esc(c.name)} <span class="px-1.5 py-0.5 rounded ${sevColor(c.severity)}">${c.severity}</span></div><div class="text-slate-500 mt-0.5">${esc(c.summary)}</div></div>`)}
+      ${col('Removed from A','minus-circle',r.removed||[],c=>`<div class="text-xs"><div class="font-medium">${esc(c.name)} <span class="px-1.5 py-0.5 rounded ${sevColor(c.severity)}">${c.severity}</span></div><div class="text-slate-500 mt-0.5">${esc(c.summary)}</div></div>`)}
+      ${col('Modified','pencil',r.modified||[],c=>`<div class="text-xs"><div class="font-medium">${esc(c.name)} <span class="px-1.5 py-0.5 rounded ${sevColor(c.severity)}">${c.severity}</span></div><div class="text-slate-500 mt-0.5">${esc(c.change_description)}</div></div>`)}
+    </div>`;
+  html += changeTables(r);
+  if((r.recommendations||[]).length) html+=recBlock(r.recommendations);
+  return html;
+}
+
+function changeTables(r){
+  const fin=r.financial_changes||[], dat=r.date_changes||[], par=r.parties_changes||[];
+  if(!fin.length && !dat.length && !par.length) return '';
+  const tbl=(label,icon,rows)=>`<div class="rounded-xl2 border border-slate-100 bg-white p-4">
+    <div class="font-semibold text-sm mb-3 flex items-center gap-2"><i data-lucide="${icon}" class="w-4 h-4 text-brand"></i> ${label}</div>
+    <table class="w-full text-xs"><tbody>${rows.map(x=>`<tr class="border-b border-slate-50 last:border-0">
+      <td class="py-1.5 pr-2 font-medium align-top">${esc(x.label)}</td>
+      <td class="py-1.5 text-slate-500 align-top">${esc(x.a_value)||'—'}</td>
+      <td class="py-1.5 px-1 text-center text-slate-300 align-top">→</td>
+      <td class="py-1.5 font-semibold text-brand align-top">${esc(x.b_value)||'—'}</td></tr>`).join('')}</tbody></table></div>`;
+  let h='<div class="grid md:grid-cols-2 gap-4 mt-4">';
+  if(fin.length) h+=tbl('Financial changes','indian-rupee',fin);
+  if(dat.length) h+=tbl('Date changes','calendar',dat);
+  h+='</div>';
+  if(par.length) h+=`<div class="rounded-xl2 border border-slate-100 bg-white p-4 mt-4">
+    <div class="font-semibold text-sm mb-2 flex items-center gap-2"><i data-lucide="users" class="w-4 h-4 text-brand"></i> Party changes</div>
+    <ul class="text-sm text-slate-600 space-y-1">${par.map(p=>`<li class="flex items-start gap-2"><i data-lucide="dot" class="w-3.5 h-3.5 mt-0.5"></i> ${esc(p)}</li>`).join('')}</ul></div>`;
+  return h;
+}
+
+function buildValidation(r){
+  const statusBadge = s => {
+    const m={completed:['check-circle','bg-emerald-50 text-emerald-700'],partial:['minus-circle','bg-amber-50 text-amber-700'],missed:['x-circle','bg-rose-50 text-rose-700'],unclear:['help-circle','bg-slate-100 text-slate-600']}[s]||['help-circle','bg-slate-100 text-slate-600'];
+    return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${m[1]}"><i data-lucide="${m[0]}" class="w-3 h-3"></i> ${s}</span>`;
+  };
+  const counts={completed:0,partial:0,missed:0,unclear:0};
+  (r.requested_changes||[]).forEach(c=>counts[c.status]=(counts[c.status]||0)+1);
+  let html=`
+    <div class="rounded-xl2 brand-gradient text-white p-5 mb-4">
+      <div class="text-xs uppercase tracking-wide text-white/70">Revision outcome</div>
+      <div class="mt-1 text-sm">${esc(r.summary)}</div>
+      <div class="mt-3 flex flex-wrap gap-2 text-xs">
+        <span class="bg-white/20 rounded-lg px-2 py-1">✔ ${counts.completed} completed</span>
+        <span class="bg-white/20 rounded-lg px-2 py-1">◐ ${counts.partial} partial</span>
+        <span class="bg-white/20 rounded-lg px-2 py-1">✘ ${counts.missed} missed</span>
+      </div>
+    </div>
+    <div class="rounded-xl2 border border-slate-100 bg-white p-4 mb-4">
+      <div class="font-semibold text-sm mb-3 flex items-center gap-2"><i data-lucide="clipboard-check" class="w-4 h-4 text-brand"></i> Requested changes</div>
+      <div class="space-y-3">
+        ${(r.requested_changes||[]).map(c=>`<div class="flex items-start gap-3 text-sm">
+          <div class="mt-0.5">${statusBadge(c.status)}</div>
+          <div><div class="font-medium">${esc(c.request)}</div>
+          <div class="text-slate-500 text-xs mt-0.5">${esc(c.evidence)}${c.page_b?` <span class="text-slate-400">[p. ${c.page_b}]</span>`:''}</div></div>
+        </div>`).join('') || '<p class="text-xs text-slate-400">No requested changes identified.</p>'}
+      </div>
+    </div>`;
+  if((r.unrequested_changes||[]).length){
+    html+=`<div class="rounded-xl2 border border-amber-100 bg-amber-50/40 p-4 mb-4">
+      <div class="font-semibold text-sm mb-3 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i> Unrequested changes</div>
+      <div class="space-y-2">${r.unrequested_changes.map(u=>`<div class="text-sm"><span class="px-1.5 py-0.5 rounded ${sevColor(u.severity)} text-xs">${u.severity}</span> ${esc(u.description)} <span class="text-xs text-slate-400">(favors ${esc(u.favors)})</span></div>`).join('')}</div>
+    </div>`;
+  }
+  if((r.recommendations||[]).length) html+=recBlock(r.recommendations);
+  return html;
+}
+
+function recBlock(recs){
+  return `<div class="rounded-xl2 border border-slate-100 bg-white p-4 mt-4">
+    <div class="font-semibold text-sm mb-2 flex items-center gap-2"><i data-lucide="lightbulb" class="w-4 h-4 text-brand"></i> Recommendations</div>
+    <ul class="space-y-1.5 text-sm text-slate-600">${recs.map(x=>`<li class="flex items-start gap-2"><i data-lucide="arrow-right" class="w-3.5 h-3.5 mt-1 text-brand"></i> ${esc(x)}</li>`).join('')}</ul></div>`;
+}
+
+setMode('version');
+loadHistory();
+lucide.createIcons();
+</script>
+{% endblock %}

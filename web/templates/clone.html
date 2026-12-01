@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+{% block title %}Document Clone — Catalyst LegalAI™{% endblock %}
+{% from "_rail.html" import rail %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold flex items-center gap-2">
+      <i data-lucide="copy-plus" class="w-6 h-6 text-brand"></i> Document Clone
+    </h1>
+    <p class="text-slate-500 text-sm mt-1">Turn any scan or photo into an <b>editable</b> document — keeping the layout, tables, logos, stamps and signatures. Optionally translate the text without changing the design.</p>
+  </div>
+
+  <div id="cErr" class="hidden mb-5 rounded-xl bg-rose-50 border border-rose-100 text-rose-700 px-4 py-3 text-sm"></div>
+
+  <div class="grid lg:grid-cols-[1fr_300px] gap-5 items-start">
+   <div>
+
+  <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5">
+    <!-- Upload -->
+    <label id="dropZone" for="cloneFile"
+           class="block border-2 border-dashed border-slate-300 hover:border-brand-light rounded-xl p-8 text-center cursor-pointer transition">
+      <i data-lucide="file-scan" class="w-8 h-8 text-brand inline-block"></i>
+      <p class="text-sm font-medium text-slate-700 mt-3">Drop a scanned PDF or photo, or click to choose</p>
+      <p class="text-xs text-slate-500 mt-1">PDF, JPG, PNG or TIFF · up to 25 MB · first 10 pages</p>
+      <input id="cloneFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff" class="hidden" />
+    </label>
+    <div id="fileName" class="hidden text-sm text-slate-600 flex items-center gap-2">
+      <i data-lucide="file" class="w-4 h-4 text-slate-400"></i> <span></span>
+    </div>
+
+    <!-- Mode -->
+    <div>
+      <label class="block text-sm font-semibold text-slate-700 mb-2">What do you want?</label>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        {% set modes = [('visual','image','Keep the design','Same page, text translated in place'),
+                        ('editable','file-pen-line','Editable copy','Rebuilt as an editable file'),
+                        ('translate','languages','Translate','Editable + new language'),
+                        ('both','sparkles','Editable + Translate','Both at once')] %}
+        {% for key,icon,label,desc in modes %}
+        <button type="button" class="mode-btn text-left rounded-xl border-2 border-slate-200 px-3.5 py-3 hover:border-brand transition" data-mode="{{ key }}">
+          <span class="flex items-center gap-2 font-semibold text-sm"><i data-lucide="{{ icon }}" class="w-4 h-4"></i> {{ label }}</span>
+          <span class="block text-xs text-slate-500 mt-0.5">{{ desc }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <p id="modeHint" class="hidden mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 flex items-start gap-2">
+        <i data-lucide="lightbulb" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+        <span><b>This looks like a design, not a text document.</b> “Editable copy” pulls the words and pictures into a Word file, which will not keep the layout. Use <button type="button" id="useVisual" class="underline font-semibold">Keep the design</button> to reproduce the page as it looks.</span>
+      </p>
+    </div>
+
+    <!-- Language -->
+    <div id="langWrap" class="hidden">
+      <label class="block text-sm font-semibold text-slate-700 mb-2">Translate into</label>
+      <select id="targetLang" class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand">
+        {% for code,name in languages.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+      </select>
+    </div>
+
+    <div class="flex items-center gap-3 flex-wrap">
+      <button id="runBtn" class="brand-gradient text-white font-semibold px-6 py-2.5 rounded-xl shadow-lg shadow-[#6f42c1]/25 inline-flex items-center gap-2 disabled:opacity-50" disabled>
+        <i data-lucide="wand-sparkles" class="w-4 h-4"></i> Rebuild document
+      </button>
+      <span class="text-xs text-slate-400">Charged per page. Large scans take a minute or two.</span>
+    </div>
+  </div>
+
+   </div>
+
+   {{ rail(
+      items=[
+        ('layout-template','Keeps the layout','Tables, columns, logos and stamps stay in place'),
+        ('pen-line','Reads handwriting','Signatures and handwritten notes are recognised'),
+        ('languages','Translate in place','Same design, different language'),
+        ('file-output','Editable output','Word, PDF or HTML you can actually edit'),
+        ('image-down','Print-ready image','PNG or 300 DPI PDF for Canva, Photoshop or print'),
+      ],
+      tip='For a poster or advert choose “Keep the design”. “Editable copy” is for contracts and letters — it rebuilds the words, not the artwork.',
+      formats=['PDF','JPG','PNG','TIFF'],
+      max_note='Max 25 MB · first 10 pages.') }}
+  </div>
+
+  <!-- Result -->
+  <section id="cResult" class="hidden mt-6 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6">
+    <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
+      <div>
+        <h2 id="cTitle" class="font-bold">Rebuilt document</h2>
+        <p id="cStats" class="text-xs text-slate-500 mt-0.5"></p>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="dlDocx" class="px-3 py-2 rounded-xl brand-gradient text-white text-sm font-semibold inline-flex items-center gap-1.5"><i data-lucide="file-text" class="w-4 h-4"></i> Word</button>
+        <button id="dlPdf" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-slate-700"><i data-lucide="file-down" class="w-4 h-4"></i> PDF</button>
+        <button id="dlHtml" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 hover:border-brand hover:text-brand"><i data-lucide="code" class="w-4 h-4"></i> HTML</button>
+      </div>
+    </div>
+    <!-- Export size / quality — only for design-preserved (visual) clones -->
+    <div id="cExport" class="hidden mb-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+      <div class="flex items-center gap-2 mb-1">
+        <i data-lucide="crop" class="w-4 h-4 text-brand"></i>
+        <span class="font-semibold text-sm">Download as an image</span>
+      </div>
+      <p id="cSrcNote" class="text-xs text-slate-500 mb-3"></p>
+      <div class="flex flex-wrap items-end gap-3">
+        <label class="block">
+          <span class="block text-[11px] font-medium text-slate-600 mb-1">Size</span>
+          <select id="exPreset" class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand bg-white">
+            <option value="1">Original size</option>
+            <option value="2">2× larger</option>
+            <option value="3">3× larger</option>
+            <option value="a4">A4 at 300 DPI (print)</option>
+            <option value="a3">A3 at 300 DPI (print)</option>
+            <option value="letter">Letter at 300 DPI (print)</option>
+            <option value="custom">Custom size…</option>
+          </select>
+        </label>
+        <div id="exCustom" class="hidden flex items-end gap-2">
+          <label class="block">
+            <span class="block text-[11px] font-medium text-slate-600 mb-1">Width (px)</span>
+            <input id="exW" type="number" min="16" max="10000" class="w-28 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand" />
+          </label>
+          <span class="pb-2.5 text-slate-400">×</span>
+          <label class="block">
+            <span class="block text-[11px] font-medium text-slate-600 mb-1">Height (px)</span>
+            <input id="exH" type="number" min="16" max="10000" class="w-28 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand" />
+          </label>
+          <label class="pb-2.5 inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+            <input id="exLock" type="checkbox" checked class="rounded border-slate-300 text-brand focus:ring-brand" /> Keep aspect ratio
+          </label>
+        </div>
+        <button id="exPng" class="px-3 py-2 rounded-xl brand-gradient text-white text-sm font-semibold inline-flex items-center gap-1.5">
+          <i data-lucide="image-down" class="w-4 h-4"></i> PNG</button>
+        <button id="exPdf" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold inline-flex items-center gap-1.5 hover:bg-slate-700">
+          <i data-lucide="printer" class="w-4 h-4"></i> Print PDF</button>
+      </div>
+      <p id="exWarn" class="hidden mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2"></p>
+      <p class="mt-2 text-[11px] text-slate-400">PNG and PDF open directly in Canva, Photoshop and CorelDRAW.</p>
+    </div>
+
+    <div id="cRedrawNote" class="hidden mb-3 text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 flex items-start gap-2">
+      <i data-lucide="alert-triangle" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+      <span><b>AI-redrawn page.</b> The design is recreated rather than photocopied, so please check names, numbers and dates against the original before sending it out &mdash; especially on legal or financial documents.</span>
+    </div>
+    <p class="text-xs text-slate-400 mb-2">Preview of the rebuilt document — download it as Word to edit.</p>
+    <iframe id="cPreview" class="w-full h-[38rem] rounded-xl border border-slate-200 bg-white"></iframe>
+  </section>
+
+  <div id="cHistory" class="mt-10"></div>
+
+  <div id="busy" class="hidden fixed inset-0 bg-white/70 backdrop-blur-sm z-40 flex items-center justify-center">
+    <div class="text-center"><i data-lucide="loader" class="w-8 h-8 text-brand animate-spin mx-auto"></i><p id="busyText" class="mt-3 text-sm font-medium text-slate-600">Working…</p></div>
+  </div>
+</div>
+
+<style>.mode-btn.active{border-color:#6f42c1;background:#f5f3ff;color:#5a32a3}</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = s => document.querySelector(s);
+const S = { file:null, mode:'visual', job:null };
+const busy=(on,t)=>{ $('#busy').classList.toggle('hidden',!on); $('#busy').classList.toggle('flex',on); if(t)$('#busyText').textContent=t; };
+const showErr=m=>{ const e=$('#cErr'); e.textContent=m; e.classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); };
+const clearErr=()=>$('#cErr').classList.add('hidden');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const dz=$('#dropZone'), input=$('#cloneFile');
+function setFile(f){ S.file=f; if(typeof updateModeHint==="function") updateModeHint(); $('#fileName').classList.remove('hidden');
+  $('#fileName').querySelector('span').textContent=f.name; $('#runBtn').disabled=false; }
+input.addEventListener('change',()=>{ if(input.files[0]) setFile(input.files[0]); });
+['dragover','dragenter'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.add('border-brand');}));
+['dragleave','drop'].forEach(e=>dz.addEventListener(e,ev=>{ev.preventDefault();dz.classList.remove('border-brand');}));
+dz.addEventListener('drop',ev=>{ if(ev.dataTransfer.files[0]) setFile(ev.dataTransfer.files[0]); });
+
+// Posters, ads and photos only survive in "Keep the design" — the editable
+// rebuild turns them into text plus a table, which reads as "clone not working".
+const DESIGNY = /\.(jpe?g|png|webp|bmp|tiff?|heic)$/i;
+function updateModeHint(){
+  const isImage = S.file && DESIGNY.test(S.file.name);
+  $('#modeHint').classList.toggle('hidden', !(isImage && S.mode !== 'visual'));
+  if(window.lucide) lucide.createIcons();
+}
+document.querySelectorAll('.mode-btn').forEach(b=>b.addEventListener('click',()=>{
+  S.mode=b.dataset.mode;
+  document.querySelectorAll('.mode-btn').forEach(x=>x.classList.toggle('active',x===b));
+  $('#langWrap').classList.toggle('hidden', S.mode==='editable');
+  $('#dlDocx').classList.toggle('hidden', S.mode==='visual');
+  $('#dlHtml').classList.toggle('hidden', S.mode==='visual');
+  updateModeHint();
+}));
+document.querySelector('.mode-btn').click();
+
+$('#runBtn').addEventListener('click', async ()=>{
+  if(!S.file){ showErr('Choose a document first.'); return; }
+  const pages = /\.pdf$/i.test(S.file.name) ? 3 : 1;   // estimate for the popup
+  if(window.TokenGate && !(await window.TokenGate.confirm('clone', {pages}))) return;
+  clearErr(); busy(true,'Reading the page layout…');
+  const stages=[[8,'Recognising text and tables…'],[22,'Preserving logos and signatures…'],
+                [40,'Rebuilding the document…'],[70,'Almost there…']];
+  let el=0; const tick=setInterval(()=>{ el+=2; const s=stages.filter(x=>el>=x[0]).pop();
+    if(s) $('#busyText').textContent=s[1]+'  ('+el+'s)'; },2000);
+  try{
+    const fd=new FormData(); fd.append('file',S.file); fd.append('mode',S.mode);
+    fd.append('target_lang',$('#targetLang').value||'en');
+    const r=await fetch('/api/clone/run',{method:'POST',body:fd});
+    let d; try{ d=await r.json(); }catch(_){ throw new Error('The server had trouble with that file.'); }
+    if(r.status===402){ if(window.LegalAILimit) window.LegalAILimit(d); throw new Error(d.message||'Not enough tokens'); }
+    if(!r.ok||d.error) throw new Error(d.error||'Could not rebuild the document');
+    if(window.TokenGate) window.TokenGate.setBalance(d.balance);
+    S.job=d.job;
+    $('#cTitle').textContent=d.title||'Rebuilt document';
+    $('#cStats').textContent = d.visual
+      ? `${d.stats.pages} page(s) · design preserved · ${d.stats.regions} text areas replaced`
+      : `${d.stats.pages} page(s) · ${d.stats.images} image(s) preserved · ${d.stats.tables} table(s)`;
+    if($('#cRedrawNote')) $('#cRedrawNote').classList.toggle('hidden', !d.visual);
+    exSetup(d.visual ? d.job : null, d.source_size);
+    if(d.visual){
+      $('#cPreview').srcdoc='<body style="margin:0;background:#f8fafc">'
+        + (d.previews||[]).map(u=>`<img src="${u}" style="width:100%;display:block;margin:0 0 12px"/>`).join('')
+        + '</body>';
+    } else {
+      $('#cPreview').srcdoc=d.html;
+    }
+    $('#cResult').classList.remove('hidden');
+    if(window.lucide) lucide.createIcons();
+    $('#cResult').scrollIntoView({behavior:'smooth'});
+    loadHistory();
+  }catch(e){ showErr(e.message); } finally{ clearInterval(tick); busy(false); }
+});
+
+function dl(fmt){
+  if(!S.job) return;
+  const a=document.createElement('a');
+  a.href='/api/clone/download/'+S.job+'?format='+fmt;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+$('#dlDocx').addEventListener('click',()=>dl('docx'));
+$('#dlPdf').addEventListener('click',()=>{ busy(true,'Building the PDF…'); dl('pdf'); setTimeout(()=>busy(false),2500); });
+$('#dlHtml').addEventListener('click',()=>dl('html'));
+
+// ------------------------------------------------------- image export sizing
+const EX = { w:0, h:0, pages:1 };
+function exSetup(job, size){
+  const panel=$('#cExport');
+  if(!job){ panel.classList.add('hidden'); return; }
+  EX.w = (size&&size.w)|0; EX.h = (size&&size.h)|0;
+  if(!EX.w || !EX.h){ panel.classList.add('hidden'); return; }
+  panel.classList.remove('hidden');
+  $('#cSrcNote').textContent =
+    `The redrawn page is ${EX.w} × ${EX.h} pixels. Larger sizes are scaled up — the file gets bigger, but no extra detail appears.`;
+  $('#exW').value = EX.w; $('#exH').value = EX.h;
+  exWarn();
+}
+function exTarget(){
+  const v=$('#exPreset').value;
+  if(v==='custom') return {w:parseInt($('#exW').value,10)||EX.w, h:parseInt($('#exH').value,10)||EX.h};
+  if(['a4','a3','letter'].includes(v)){
+    const mm={a4:[210,297],a3:[297,420],letter:[215.9,279.4]}[v];
+    const box=[Math.round(mm[0]/25.4*300), Math.round(mm[1]/25.4*300)];
+    const r=Math.min(box[0]/EX.w, box[1]/EX.h);
+    return {w:Math.round(EX.w*r), h:Math.round(EX.h*r), paper:v};
+  }
+  const m=parseFloat(v)||1;
+  return {w:Math.round(EX.w*m), h:Math.round(EX.h*m)};
+}
+function exWarn(){
+  const t=exTarget();
+  const up = EX.w ? (t.w/EX.w) : 1;
+  const el=$('#exWarn');
+  if(up > 1.05){
+    el.textContent = `This will be scaled up about ${up.toFixed(1)}× (to ${t.w} × ${t.h} px). `
+      + `It will print at the right dimensions, but fine detail will look soft because the source is ${EX.w} × ${EX.h}.`;
+    el.classList.remove('hidden');
+  } else el.classList.add('hidden');
+}
+$('#exPreset').addEventListener('change',()=>{
+  $('#exCustom').classList.toggle('hidden', $('#exPreset').value!=='custom');
+  $('#exCustom').classList.toggle('flex', $('#exPreset').value==='custom');
+  const t=exTarget(); $('#exW').value=t.w; $('#exH').value=t.h;
+  exWarn();
+});
+$('#exW').addEventListener('input',()=>{
+  if($('#exLock').checked && EX.w){ $('#exH').value = Math.round((parseInt($('#exW').value,10)||0) * EX.h / EX.w); }
+  exWarn();
+});
+$('#exH').addEventListener('input',()=>{
+  if($('#exLock').checked && EX.h){ $('#exW').value = Math.round((parseInt($('#exH').value,10)||0) * EX.w / EX.h); }
+  exWarn();
+});
+function exGo(fmt){
+  if(!S.job) return;
+  const t=exTarget();
+  const q=new URLSearchParams({format:fmt, title:($('#cTitle').textContent||'clone')});
+  if(t.paper){ q.set('paper',t.paper); q.set('dpi','300'); }
+  else { q.set('w',t.w); q.set('h',t.h); q.set('dpi', fmt==='pdf'?'300':'150'); }
+  window.location.href = `/api/clone/export/${S.job}?${q.toString()}`;
+}
+document.addEventListener('click', e=>{
+  if(e.target && e.target.id==='useVisual'){
+    const b=document.querySelector('.mode-btn[data-mode="visual"]');
+    if(b){ b.click(); b.scrollIntoView({behavior:'smooth',block:'center'}); }
+  }
+});
+$('#exPng').addEventListener('click',()=>exGo('png'));
+$('#exPdf').addEventListener('click',()=>exGo('pdf'));
+
+
+const fmtDate=s=>s?new Date(s+'Z').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+async function loadHistory(){
+  const wrap=$('#cHistory');
+  try{
+    const {items}=await (await fetch('/api/clone/history')).json();
+    if(!items||!items.length){ wrap.innerHTML=''; return; }
+    wrap.innerHTML=`<div class="flex items-center gap-2 mb-3"><i data-lucide="history" class="w-4 h-4 text-slate-500"></i><h2 class="font-semibold text-sm">Recent clones</h2></div><div class="space-y-2">`
+      + items.map(it=>`<div class="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3">
+        <div class="flex-1 min-w-0">
+          <div class="text-sm font-medium truncate">${esc(it.title)}</div>
+          <div class="text-xs text-slate-500 truncate">${esc(it.subtitle)} · ${fmtDate(it.created_at)}</div>
+        </div>
+        <button data-del="${it.id}" title="Delete" class="text-slate-400 hover:text-rose-600 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      </div>`).join('')+`</div>`;
+    lucide.createIcons();
+  }catch(e){}
+}
+$('#cHistory').addEventListener('click', async e=>{
+  const d=e.target.closest('[data-del]'); if(!d) return;
+  if(!confirm('Delete this record?')) return;
+  await fetch('/api/clone/history/'+d.dataset.del,{method:'DELETE'}); loadHistory();
+});
+
+loadHistory();
+lucide.createIcons();
+</script>
+{% endblock %}

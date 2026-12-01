@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% block title %}Brand Kit — Catalyst LegalAI™{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto">
+  <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold flex items-center gap-2">
+        <span class="w-9 h-9 rounded-xl brand-gradient text-white flex items-center justify-center flex-shrink-0">
+          <i data-lucide="palette" class="w-5 h-5"></i></span>
+        Brand Kit
+      </h1>
+      <p class="text-slate-500 text-sm mt-1">Your logos, vehicle photos, colours, disclaimers and outlets — Creative Studio uses them exactly, every time.</p>
+    </div>
+    <a href="/creative-studio" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-600 hover:border-brand hover:text-brand inline-flex items-center gap-1.5">
+      <i data-lucide="wand-sparkles" class="w-4 h-4"></i> Open Creative Studio</a>
+  </div>
+
+  <div id="bErr" class="hidden mb-4 rounded-xl bg-rose-50 border border-rose-100 text-rose-700 px-4 py-3 text-sm"></div>
+  <div id="bOk" class="hidden mb-4 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 px-4 py-3 text-sm"></div>
+
+  <div class="grid lg:grid-cols-[240px_1fr] gap-5 items-start">
+    <!-- brand list -->
+    <aside class="bg-white border border-slate-200 rounded-2xl p-3">
+      <div class="flex items-center justify-between px-1 mb-2">
+        <span class="text-sm font-semibold">Your brands</span>
+        <button id="newBrand" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i> New</button>
+      </div>
+      <div id="brandList" class="space-y-1"></div>
+    </aside>
+
+    <!-- editor -->
+    <div>
+      <div id="emptyState" class="hidden bg-white border border-slate-200 rounded-2xl p-8 text-center">
+        <span class="w-12 h-12 rounded-2xl bg-violet-50 text-brand inline-flex items-center justify-center"><i data-lucide="palette" class="w-6 h-6"></i></span>
+        <h2 class="mt-3 font-bold">Set up your first brand</h2>
+        <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">Add your logos and colours once. Every post you make in Creative Studio will place them exactly — never redrawn by AI.</p>
+        <button id="emptyNew" class="mt-4 brand-gradient text-white text-sm font-semibold px-5 py-2.5 rounded-xl inline-flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i> Create a brand</button>
+      </div>
+
+      <div id="editor" class="hidden space-y-4">
+        <!-- basics -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5">
+          <h2 class="text-sm font-semibold mb-3">Basics</h2>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="block"><span class="text-xs font-medium text-slate-500">Brand name *</span>
+              <input data-f="name" maxlength="80" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand" placeholder="e.g. Pruthvi Toyota"></label>
+            <label class="block"><span class="text-xs font-medium text-slate-500">Business name (shown on posts)</span>
+              <input data-f="business" maxlength="120" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand" placeholder="e.g. Pruthvi Toyota"></label>
+            <label class="block"><span class="text-xs font-medium text-slate-500">Manufacturer / parent brand</span>
+              <input data-f="oem" maxlength="80" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand" placeholder="e.g. Toyota (optional)"></label>
+            <label class="block"><span class="text-xs font-medium text-slate-500">Tone of voice</span>
+              <input data-f="tone" maxlength="200" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand" placeholder="e.g. warm, premium, family-friendly"></label>
+          </div>
+        </section>
+
+        <!-- logos -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <h2 class="text-sm font-semibold">Logos</h2>
+            <span class="text-[11px] text-slate-400 inline-flex items-center gap-1"><i data-lucide="lock" class="w-3 h-3"></i> Placed exactly — never sent to the AI</span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Transparent PNGs look best. A dark logo on a dark background automatically gets a white plate.</p>
+          <div class="grid sm:grid-cols-2 gap-3">
+            {% for kind, label in [('dealer_logo','Your logo (dealer)'), ('oem_logo','Brand / manufacturer logo')] %}
+            <div class="rounded-xl border border-slate-200 p-3">
+              <div class="text-xs font-medium text-slate-600 mb-2">{{ label }}</div>
+              <div data-slot="{{ kind }}" class="h-24 rounded-lg bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:16px_16px] border border-dashed border-slate-200 flex items-center justify-center overflow-hidden"></div>
+              <div class="mt-2 flex items-center gap-2">
+                <label class="text-xs font-semibold text-brand hover:underline cursor-pointer inline-flex items-center gap-1">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> <span>Upload</span>
+                  <input type="file" accept=".png,.jpg,.jpeg,.webp" data-upload="{{ kind }}" class="hidden"></label>
+                <button data-remove-slot="{{ kind }}" class="hidden text-xs text-slate-400 hover:text-rose-600">Remove</button>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3 mt-3">
+            <label class="block"><span class="text-xs font-medium text-slate-500">Show on posts</span>
+              <select data-f="logo_mode" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand">
+                <option value="auto">Whichever logos are uploaded</option>
+                <option value="both">Both — required</option>
+                <option value="dealer_only">Dealer logo only — required</option>
+                <option value="oem_only">Brand logo only — required</option>
+                <option value="none">No logos</option>
+              </select></label>
+            <label class="block"><span class="text-xs font-medium text-slate-500">Dealer logo position</span>
+              <select data-f="logo.dealer_position" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand">
+                <option value="top-left">Top left</option><option value="top-right">Top right</option>
+              </select></label>
+          </div>
+        </section>
+
+        <!-- vehicles -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <h2 class="text-sm font-semibold">Vehicle &amp; product photos</h2>
+            <label class="text-xs font-semibold text-brand hover:underline cursor-pointer inline-flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add photo
+              <input type="file" accept=".png,.jpg,.jpeg,.webp" data-upload="vehicle" class="hidden"></label>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Use your own approved photos. A transparent cut-out is placed straight into the scene; a normal photo is shown in a clean frame. The AI never draws the car.</p>
+          <div id="vehicles" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </section>
+
+        <!-- colours -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5">
+          <h2 class="text-sm font-semibold mb-3">Colours</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            {% for key, label in [('primary','Primary'),('accent','Offer badge'),('text','Headline text'),('panel','Address panel'),('panel_text','Panel text')] %}
+            <label class="block">
+              <span class="text-xs font-medium text-slate-500">{{ label }}</span>
+              <span class="mt-1 flex items-center gap-2 rounded-xl border border-slate-200 px-2 py-1.5 focus-within:border-brand">
+                <input type="color" data-color="{{ key }}" class="w-7 h-7 rounded border-0 p-0 bg-transparent cursor-pointer">
+                <input data-hex="{{ key }}" maxlength="7" class="w-full text-xs font-mono outline-none uppercase">
+              </span>
+            </label>
+            {% endfor %}
+          </div>
+        </section>
+
+        <!-- disclaimers -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-sm font-semibold">Disclaimers</h2>
+            <button id="addDisc" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Add</button>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Your approved T&amp;C wording. It is copied word-for-word onto any post with an offer — the AI never writes it.</p>
+          <div id="discs" class="space-y-2"></div>
+        </section>
+
+        <!-- outlets -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-sm font-semibold">Outlets</h2>
+            <button id="addOutlet" class="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Add outlet</button>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Shown in the address strip at the bottom of each post. With several outlets you can make one version per branch in a click.</p>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 mb-3">
+            <input type="checkbox" data-f="address_panel" class="rounded border-slate-300 text-brand focus:ring-brand"> Show the address strip on posts</label>
+          <div id="outlets" class="space-y-3"></div>
+        </section>
+
+        <!-- rules -->
+        <section class="bg-white border border-slate-200 rounded-2xl p-5">
+          <h2 class="text-sm font-semibold mb-3">Rules</h2>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <label class="block"><span class="text-xs font-medium text-slate-500">Words to avoid (one per line)</span>
+              <textarea data-f="words_to_avoid" rows="4" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand" placeholder="cheapest&#10;guaranteed"></textarea></label>
+            <label class="block"><span class="text-xs font-medium text-slate-500">Never show (one per line)</span>
+              <textarea data-f="prohibited" rows="4" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand" placeholder="competitor cars&#10;people driving unsafely"></textarea></label>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2">Words to avoid are checked automatically. “Never show” is passed to the AI and listed for your review.</p>
+        </section>
+
+        <div class="sticky bottom-3 z-10 flex flex-wrap items-center gap-2 bg-white/90 backdrop-blur border border-slate-200 rounded-2xl p-3 shadow-sm">
+          <button id="saveBrand" class="brand-gradient text-white text-sm font-semibold px-5 py-2.5 rounded-xl inline-flex items-center gap-1.5">
+            <i data-lucide="check" class="w-4 h-4"></i> Save brand</button>
+          <span id="dirty" class="hidden text-xs text-amber-600">Unsaved changes</span>
+          <button id="deleteBrand" class="ml-auto text-xs text-slate-400 hover:text-rose-600">Delete this brand</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const S={brands:[], cur:null, dirty:false};
+const showErr=m=>{ const e=$('#bErr'); e.textContent=m; e.classList.remove('hidden'); $('#bOk').classList.add('hidden'); window.scrollTo({top:0,behavior:'smooth'}); };
+let okTimer=null;
+// One timer for the banner: a second message must not be hidden early by the
+// first message's countdown.
+const showOk=m=>{ const e=$('#bOk'); e.textContent=m; e.classList.remove('hidden'); $('#bErr').classList.add('hidden');
+  clearTimeout(okTimer); okTimer=setTimeout(()=>e.classList.add('hidden'),2500); };
+const setDirty=on=>{ S.dirty=on; $('#dirty').classList.toggle('hidden',!on); };
+async function api(url,opt){ const r=await fetch(url,opt); let d={}; try{ d=await r.json(); }catch(_){} if(!r.ok) throw new Error(d.message||d.error||'Something went wrong'); return d; }
+
+async function load(selectId){
+  const {items}=await api('/api/creative/brands');
+  S.brands=items;
+  $('#brandList').innerHTML=items.map(b=>`<button data-b="${b.id}" class="w-full text-left px-3 py-2 rounded-xl text-sm ${S.cur&&S.cur.id===b.id||selectId===b.id?'bg-violet-50 text-brand font-semibold':'hover:bg-slate-50 text-slate-700'}">
+      <span class="block truncate">${esc(b.name)}</span>
+      <span class="block text-[11px] text-slate-400">${b.assets.length} file${b.assets.length===1?'':'s'}</span></button>`).join('')
+    || '<p class="text-xs text-slate-400 px-1">None yet.</p>';
+  $('#emptyState').classList.toggle('hidden', items.length>0);
+  $('#editor').classList.toggle('hidden', items.length===0);
+  const pick=items.find(b=>b.id===(selectId||(S.cur&&S.cur.id)))||items[0];
+  if(pick) open(pick);
+  lucide.createIcons();
+}
+$('#brandList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-b]'); if(!b) return;
+  if(S.dirty && !confirm('Discard unsaved changes?')) return;
+  open(S.brands.find(x=>x.id===b.dataset.b)); load(b.dataset.b);
+});
+
+function open(b){
+  S.cur=b; const d=b.data;
+  $$('[data-f]').forEach(el=>{
+    const path=el.dataset.f.split('.'); let v=d; path.forEach(k=>v=v==null?v:v[k]);
+    if(el.type==='checkbox') el.checked=!!v;
+    else if(Array.isArray(v)) el.value=v.join('\n');
+    else el.value=v==null?'':v;
+  });
+  Object.entries(d.colors||{}).forEach(([k,v])=>{ const c=$(`[data-color="${k}"]`), h=$(`[data-hex="${k}"]`); if(c){c.value=v; h.value=v;} });
+  renderSlots(); renderVehicles(); renderDiscs(d.disclaimers||[]); renderOutlets(d.outlets||[]);
+  setDirty(false);
+}
+
+function renderSlots(){
+  ['dealer_logo','oem_logo'].forEach(k=>{
+    const a=S.cur.assets.find(x=>x.kind===k);
+    $(`[data-slot="${k}"]`).innerHTML=a?`<img src="${a.url}" alt="" class="max-h-20 max-w-[90%] object-contain">`:'<span class="text-xs text-slate-400">No file</span>';
+    $(`[data-remove-slot="${k}"]`).classList.toggle('hidden',!a);
+    $(`[data-upload="${k}"]`).previousElementSibling.textContent=a?'Replace':'Upload';
+  });
+}
+function renderVehicles(){
+  const vs=S.cur.assets.filter(a=>a.kind==='vehicle');
+  $('#vehicles').innerHTML=vs.map(v=>`<div class="rounded-xl border border-slate-200 p-2">
+      <div class="h-20 rounded-lg bg-[repeating-conic-gradient(#f1f5f9_0_25%,#fff_0_50%)] bg-[length:16px_16px] flex items-center justify-center overflow-hidden"><img src="${v.url}" alt="" class="max-h-20 max-w-full object-contain"></div>
+      <div class="mt-1.5 text-xs font-medium truncate">${esc(v.label)}</div>
+      <div class="flex items-center justify-between"><span class="text-[10px] ${v.has_alpha?'text-emerald-600':'text-slate-400'}">${v.has_alpha?'Cut-out':'Framed photo'}</span>
+      <button data-del-asset="${v.id}" class="text-[11px] text-slate-400 hover:text-rose-600">Remove</button></div></div>`).join('')
+    || '<p class="col-span-full text-xs text-slate-400">No photos yet.</p>';
+}
+function renderDiscs(list){
+  $('#discs').innerHTML=list.map((d,i)=>discRow(d)).join('') || '<p class="text-xs text-slate-400" data-none>No disclaimers yet.</p>';
+}
+function discRow(d){ return `<div class="disc flex flex-col sm:flex-row gap-2">
+    <input class="d-text flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand" maxlength="400" value="${esc(d.text||'')}" placeholder="T&C apply. Offer valid till …">
+    <select class="d-app px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand">
+      <option value="offers" ${d.applies_to!=='all'?'selected':''}>On posts with an offer</option>
+      <option value="all" ${d.applies_to==='all'?'selected':''}>On every post</option></select>
+    <button class="d-del text-xs text-slate-400 hover:text-rose-600 px-2">Remove</button></div>`; }
+function renderOutlets(list){
+  $('#outlets').innerHTML=list.map(o=>outletRow(o)).join('') || '<p class="text-xs text-slate-400" data-none>No outlets yet.</p>';
+}
+function outletRow(o){ const f=(k,ph,mx)=>`<input class="o-${k} px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand" maxlength="${mx}" placeholder="${ph}" value="${esc(o[k]||'')}">`;
+  return `<div class="outlet rounded-xl border border-slate-200 p-3" data-oid="${esc(o.id||'')}">
+    <div class="grid sm:grid-cols-3 gap-2">${f('name','Outlet name *',80)}${f('city','City',60)}${f('phone','Phone',30)}
+      ${f('address','Address',160)}${f('whatsapp','WhatsApp',30)}${f('website','Website',80)}</div>
+    <button class="o-del mt-2 text-xs text-slate-400 hover:text-rose-600">Remove outlet</button></div>`; }
+
+$('#addDisc').addEventListener('click',()=>{ $('#discs [data-none]')?.remove(); $('#discs').insertAdjacentHTML('beforeend',discRow({})); setDirty(true); });
+$('#addOutlet').addEventListener('click',()=>{ $('#outlets [data-none]')?.remove(); $('#outlets').insertAdjacentHTML('beforeend',outletRow({})); setDirty(true); });
+$('#discs').addEventListener('click',e=>{ if(e.target.closest('.d-del')){ e.target.closest('.disc').remove(); setDirty(true); }});
+$('#outlets').addEventListener('click',e=>{ if(e.target.closest('.o-del')){ e.target.closest('.outlet').remove(); setDirty(true); }});
+document.addEventListener('input',e=>{ if(e.target.closest('#editor')) setDirty(true); });
+$$('[data-color]').forEach(c=>c.addEventListener('input',()=>{ $(`[data-hex="${c.dataset.color}"]`).value=c.value.toUpperCase(); }));
+$$('[data-hex]').forEach(h=>h.addEventListener('input',()=>{ if(/^#[0-9a-f]{6}$/i.test(h.value)) $(`[data-color="${h.dataset.hex}"]`).value=h.value; }));
+
+function collect(){
+  const d={logo:{}, colors:{}};
+  $$('[data-f]').forEach(el=>{
+    const k=el.dataset.f;
+    let v=el.type==='checkbox'?el.checked:el.value;
+    if(k==='words_to_avoid'||k==='prohibited') v=v.split('\n').map(x=>x.trim()).filter(Boolean);
+    if(k.startsWith('logo.')) d.logo[k.slice(5)]=v; else d[k]=v;
+  });
+  $$('[data-hex]').forEach(h=>d.colors[h.dataset.hex]=h.value.trim());
+  d.logo.min_width_pct=(S.cur.data.logo||{}).min_width_pct; d.logo.clear_space_pct=(S.cur.data.logo||{}).clear_space_pct;
+  d.disclaimers=$$('.disc').map(r=>({text:r.querySelector('.d-text').value.trim(), applies_to:r.querySelector('.d-app').value})).filter(x=>x.text);
+  d.outlets=$$('.outlet').map((r,i)=>{ const o={id:r.dataset.oid||('o'+Date.now().toString(36)+i)};
+    ['name','city','phone','address','whatsapp','website'].forEach(k=>o[k]=r.querySelector('.o-'+k).value.trim()); return o; }).filter(o=>o.name);
+  return d;
+}
+$('#saveBrand').addEventListener('click',async()=>{
+  const d=collect();
+  if(!d.name.trim()) return showErr('Give the brand a name.');
+  const bad=$$('[data-hex]').find(h=>!/^#[0-9a-f]{6}$/i.test(h.value.trim()));
+  if(bad) return showErr('Colours must be hex codes like #C8102E.');
+  try{ await api('/api/creative/brands/'+S.cur.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+    setDirty(false); showOk('Brand saved.'); load(S.cur.id); }catch(e){ showErr(e.message); }
+});
+async function createBrand(){
+  const name=prompt('Name this brand','My brand'); if(!name) return;
+  try{ const r=await api('/api/creative/brands',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name, business:name})});
+    S.cur=null; await load(r.id); showOk('Brand created — now add your logos.'); }catch(e){ showErr(e.message); }
+}
+$('#newBrand').addEventListener('click',createBrand); $('#emptyNew').addEventListener('click',createBrand);
+$('#deleteBrand').addEventListener('click',async()=>{
+  if(!confirm(`Delete “${S.cur.name}” and its uploaded files? Posts you already made are kept.`)) return;
+  try{ await api('/api/creative/brands/'+S.cur.id,{method:'DELETE'}); S.cur=null; setDirty(false); load(); }catch(e){ showErr(e.message); }
+});
+
+document.addEventListener('change',async e=>{
+  const inp=e.target.closest('[data-upload]'); if(!inp||!inp.files[0]) return;
+  const kind=inp.dataset.upload, file=inp.files[0];
+  let label=''; if(kind==='vehicle'){ label=prompt('Name this photo (model / variant)', file.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ')); if(label===null){ inp.value=''; return; } }
+  const fd=new FormData(); fd.append('kind',kind); fd.append('file',file); fd.append('label',label||'');
+  try{
+    // A logo slot holds one file: replace rather than pile up.
+    if(kind!=='vehicle'){ const old=S.cur.assets.find(a=>a.kind===kind); if(old) await api('/api/creative/assets/'+old.id,{method:'DELETE'}); }
+    const r=await api(`/api/creative/brands/${S.cur.id}/assets`,{method:'POST',body:fd});
+    showOk(r.note||'Uploaded.'); await load(S.cur.id);
+  }catch(err){ showErr(err.message); } finally{ inp.value=''; }
+});
+document.addEventListener('click',async e=>{
+  const rs=e.target.closest('[data-remove-slot]'), rv=e.target.closest('[data-del-asset]');
+  const id=rs?(S.cur.assets.find(a=>a.kind===rs.dataset.removeSlot)||{}).id:rv?rv.dataset.delAsset:null;
+  if(!id||!confirm('Remove this file?')) return;
+  try{ await api('/api/creative/assets/'+id,{method:'DELETE'}); load(S.cur.id); }catch(err){ showErr(err.message); }
+});
+window.addEventListener('beforeunload',e=>{ if(S.dirty){ e.preventDefault(); e.returnValue=''; } });
+load().catch(e=>showErr(e.message));
+lucide.createIcons();
+</script>
+{% endblock %}

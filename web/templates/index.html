@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% block title %}Document Analyser — Catalyst LegalAI™{% endblock %}
+{% block content %}
+
+<section class="mb-8 rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50/70 to-white p-6 sm:p-7">
+  <div class="flex items-start gap-4">
+    <span class="hidden sm:flex w-12 h-12 rounded-xl brand-gradient text-white items-center justify-center flex-shrink-0">
+      <i data-lucide="scan-search" class="w-6 h-6"></i>
+    </span>
+    <div>
+      <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+        <i data-lucide="scan-search" class="w-5 h-5 text-brand sm:hidden"></i> Document Analyser
+      </h1>
+      <p class="mt-1.5 text-sm text-slate-600 max-w-2xl leading-relaxed">
+        Upload any contract, agreement or document and get a clear report in minutes —
+        a plain-language summary, risk level, key clauses and obligations. Ask follow-up
+        questions, then download or share the findings. Keep everything organised under your projects below.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  {# ───────────────────────── Projects column (with Quick upload below) ───────────────────────── #}
+  <div class="lg:col-span-2 space-y-6">
+  <div class="bg-white border border-slate-200 rounded-xl">
+    <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 flex-wrap">
+      <h2 class="text-base font-semibold flex items-center gap-2">
+        <i data-lucide="briefcase" class="w-4 h-4 text-slate-500"></i>
+        Projects
+      </h2>
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <div class="relative flex-1 sm:flex-none">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="client-search" type="text" placeholder="Search projects"
+                 class="pl-9 pr-3 py-1.5 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-brand-light w-full sm:w-56" />
+        </div>
+        <button id="new-client-btn"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-brand text-white rounded-md hover:bg-brand-dark whitespace-nowrap flex-shrink-0">
+          <i data-lucide="user-plus" class="w-4 h-4"></i> Add Project
+        </button>
+      </div>
+    </div>
+
+    <div id="clients-list">
+      {% include "_clients_list.html" %}
+    </div>
+  </div>
+
+    {# Quick upload — sits right under Projects #}
+    <div class="bg-white border border-slate-200 rounded-xl p-5">
+      <h2 class="text-sm font-semibold text-slate-700 flex items-center gap-2 mb-3">
+        <i data-lucide="upload-cloud" class="w-4 h-4 text-brand"></i> Quick upload
+      </h2>
+      <form id="quick-upload-form" enctype="multipart/form-data">
+        <label id="quick-drop-zone" for="quick-file-input"
+               class="block border-2 border-dashed border-slate-300 hover:border-brand-light rounded-lg p-6 text-center cursor-pointer transition">
+          <i data-lucide="file-up" class="w-6 h-6 text-slate-400 inline-block"></i>
+          <p class="text-sm font-medium text-slate-700 mt-2">Drop a file or click to upload</p>
+          <p class="text-xs text-slate-500 mt-0.5">PDF, Word or photos · select several photos for a multi-page document</p>
+          <input id="quick-file-input" type="file" name="file" multiple
+                 accept=".pdf,.docx,.jpg,.jpeg,.png,.tif,.tiff,.bmp,.webp,.heic"
+                 class="hidden" />
+        </label>
+        <div id="quick-status" class="hidden mt-3 p-3 rounded-md bg-violet-50 border border-violet-100 text-xs text-brand-dark">
+          <div class="flex items-center gap-2 mb-2">
+            <i data-lucide="loader" class="w-3.5 h-3.5 animate-spin"></i>
+            <span id="quick-status-text">Uploading…</span>
+          </div>
+          <div class="h-1.5 bg-white rounded-full overflow-hidden mb-2">
+            <div id="quick-progress-bar" class="h-full bg-brand transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <ul id="quick-stages" class="space-y-1"></ul>
+        </div>
+        <div id="quick-error" class="hidden mt-3 p-2 rounded-md bg-red-50 border border-red-200 text-xs text-red-900"></div>
+      </form>
+    </div>
+  </div>
+
+  {# ─────────────────────── Sidebar: Recent Activity ─────────────────────── #}
+  <aside class="space-y-6">
+    <div class="bg-white border border-slate-200 rounded-xl">
+      <div class="px-5 py-3 border-b border-slate-200">
+        <h2 class="text-sm font-semibold flex items-center gap-2">
+          <i data-lucide="clock" class="w-4 h-4 text-slate-500"></i> Recent activity
+        </h2>
+      </div>
+      {% if recents %}
+      <ul class="divide-y divide-slate-100">
+        {% for d in recents %}
+        <li>
+          <a href="/doc/{{ d.doc_id }}"
+             class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50">
+            <span class="flex items-center gap-2 text-sm text-slate-800 truncate">
+              <i data-lucide="file-text" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
+              <span class="truncate">{{ d.original_filename }}</span>
+            </span>
+            {% if d.risk_level == "High" %}
+              <span class="text-xs px-1.5 py-0.5 rounded bg-red-50 text-red-700 flex-shrink-0">High</span>
+            {% elif d.risk_level == "Medium" %}
+              <span class="text-xs px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 flex-shrink-0">Med</span>
+            {% elif d.risk_level == "Low" %}
+              <span class="text-xs px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 flex-shrink-0">Low</span>
+            {% endif %}
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="p-5 text-center text-xs text-slate-500">
+        No documents yet.
+      </div>
+      {% endif %}
+    </div>
+  </aside>
+</section>
+
+{# ──────────────────────────────── New Client Modal ──────────────────────────────── #}
+<div id="new-client-modal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-30 p-4">
+  <div class="bg-white rounded-xl shadow-xl max-w-md w-full">
+    <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
+      <h3 class="font-semibold flex items-center gap-2">
+        <i data-lucide="user-plus" class="w-4 h-4 text-brand"></i> Add a Project
+      </h3>
+      <button class="modal-close text-slate-400 hover:text-slate-600">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+    <form id="new-client-form" class="px-5 py-4 space-y-4">
+      <div>
+        <label class="block text-xs text-slate-600 mb-1">Name</label>
+        <input name="name" required
+               class="w-full px-3 py-2 text-sm border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-violet-200 focus:border-brand-light"
+               placeholder="e.g. Acme Pvt Ltd or Jane Doe" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-600 mb-1">Type</label>
+        <div class="flex gap-2">
+          <label class="flex items-center gap-1.5 text-sm cursor-pointer">
+            <input type="radio" name="kind" value="individual" checked> Individual
+          </label>
+          <label class="flex items-center gap-1.5 text-sm cursor-pointer">
+            <input type="radio" name="kind" value="company"> Company
+          </label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" class="modal-close px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 rounded-md">Cancel</button>
+        <button type="submit" class="px-3 py-1.5 text-sm bg-brand text-white rounded-md hover:bg-brand-dark">Create</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/upload.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

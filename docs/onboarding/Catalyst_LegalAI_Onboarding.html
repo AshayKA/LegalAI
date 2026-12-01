@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Catalyst LegalAI — User Guide &amp; Onboarding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root{
+    --brand:#6f42c1; --brand-dark:#5a32a3; --magenta:#d6219e; --ink:#1a1230; --muted:#6b7280;
+    --grad:linear-gradient(135deg,#d6219e 0%,#6f42c1 55%,#5a32a3 100%);
+    --card:#ffffff; --bg:#f6f4fb; --line:#ece8f6;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;font-family:'Plus Jakarta Sans',sans-serif;color:var(--ink);background:#e9e6f2;}
+  .deck{display:flex;flex-direction:column;align-items:center;gap:22px;padding:24px;}
+  .slide{position:relative;width:1280px;height:720px;background:#fff;overflow:hidden;
+         box-shadow:0 10px 40px rgba(90,50,163,.12);border-radius:6px;}
+  /* shared chrome */
+  .tag{position:absolute;top:0;left:0;background:var(--grad);color:#fff;font-size:12px;font-weight:700;
+       letter-spacing:.06em;text-transform:uppercase;padding:8px 26px 8px 40px;border-bottom-right-radius:14px;}
+  .wm{position:absolute;top:26px;right:40px;height:22px;opacity:.9;}
+  .pg{position:absolute;bottom:22px;right:40px;font-size:12px;color:#b9b2cf;font-weight:600;}
+  .title{font-size:44px;font-weight:300;letter-spacing:-.5px;line-height:1.1;margin:0;}
+  .title b{font-weight:700;}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.18em;color:var(--brand);text-transform:uppercase;}
+  .grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+  .content{position:absolute;top:120px;left:64px;right:64px;bottom:64px;}
+  /* cards */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 22px rgba(90,50,163,.06);}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:22px;}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;}
+  .icon-badge{width:44px;height:44px;border-radius:12px;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#f3effb;color:var(--brand);font-weight:700;font-size:12px;padding:5px 12px;border-radius:999px;}
+  ul.clean{margin:10px 0 0;padding:0;list-style:none;}
+  ul.clean li{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#4b4660;margin-bottom:9px;line-height:1.4;}
+  ul.clean li i{color:var(--brand);flex:0 0 auto;margin-top:2px;}
+  .shot{border:2px dashed #cdbff0;border-radius:14px;background:#faf8ff;display:flex;flex-direction:column;
+        align-items:center;justify-content:center;color:#a99ccf;gap:8px;text-align:center;height:100%;}
+  .shot small{font-size:12px;color:#b5a9d6;}
+  .muted{color:var(--muted);}
+  /* print: one slide per landscape page */
+  @page{size:1280px 720px;margin:0;}
+  @media print{
+    html,body{background:#fff;}
+    .deck{gap:0;padding:0;}
+    .slide{box-shadow:none;border-radius:0;page-break-after:always;break-after:page;}
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+
+  <!-- 1 · COVER -->
+  <section class="slide" style="display:flex;">
+    <div style="flex:1;padding:90px 64px;display:flex;flex-direction:column;justify-content:center;">
+      <div class="eyebrow">User Guide &amp; Onboarding</div>
+      <h1 style="font-size:74px;font-weight:300;line-height:1.04;margin:18px 0 0;">Catalyst<br><span class="grad-text" style="font-weight:700;">LegalAI</span></h1>
+      <div style="font-size:22px;font-weight:700;color:var(--brand-dark);margin-top:14px;">AI Copilot for Legal Documents</div>
+      <div style="width:54px;height:4px;background:var(--grad);border-radius:3px;margin:22px 0;"></div>
+      <div style="font-size:16px;color:#4b4660;">Upload. Understand. Decide.</div>
+      <div style="display:flex;gap:60px;margin-top:54px;">
+        <div><div class="eyebrow" style="font-size:11px;color:#9b93b5;">Version</div><div style="font-weight:700;margin-top:3px;">v1.0</div></div>
+        <div><div class="eyebrow" style="font-size:11px;color:#9b93b5;">Date</div><div style="font-weight:700;margin-top:3px;">June 2026</div></div>
+      </div>
+    </div>
+    <div style="width:46%;background:var(--grad);display:flex;align-items:center;justify-content:center;position:relative;">
+      <div style="background:#fff;border-radius:20px;padding:26px 34px;box-shadow:0 20px 50px rgba(0,0,0,.18);">
+        <img src="assets/catalyst-logo.png" alt="Catalyst" style="height:48px;">
+      </div>
+      <div style="position:absolute;right:-90px;bottom:-90px;width:300px;height:300px;border-radius:50%;background:rgba(255,255,255,.08);"></div>
+    </div>
+  </section>
+
+  <!-- 2 · AGENDA -->
+  <section class="slide" style="display:flex;">
+    <div style="width:38%;background:var(--grad);color:#fff;display:flex;align-items:center;padding:0 56px;">
+      <h2 style="font-size:62px;font-weight:300;margin:0;">Agenda</h2>
+    </div>
+    <div style="flex:1;padding:70px 56px;display:flex;flex-direction:column;justify-content:center;gap:22px;">
+      <!-- items -->
+      <!-- macro-like repetition -->
+      <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:34px;height:34px;border-radius:50%;"><i data-lucide="chevron-right" style="width:18px;"></i></span><div><div style="font-weight:700;font-size:18px;">Introduction &amp; audience</div><div class="muted" style="font-size:14px;">Why the tool exists and who it serves</div></div></div>
+      <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:34px;height:34px;border-radius:50%;"><i data-lucide="chevron-right" style="width:18px;"></i></span><div><div style="font-weight:700;font-size:18px;">Key capabilities</div><div class="muted" style="font-size:14px;">Six features that turn documents into decisions</div></div></div>
+      <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:34px;height:34px;border-radius:50%;"><i data-lucide="chevron-right" style="width:18px;"></i></span><div><div style="font-weight:700;font-size:18px;">Getting started &amp; interface tour</div><div class="muted" style="font-size:14px;">From sign-up to your first risk report</div></div></div>
+      <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:34px;height:34px;border-radius:50%;"><i data-lucide="chevron-right" style="width:18px;"></i></span><div><div style="font-weight:700;font-size:18px;">AI analysis, chat &amp; languages</div><div class="muted" style="font-size:14px;">Risk reports and cited answers in EN · हिन्दी · ಕನ್ನಡ</div></div></div>
+      <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:34px;height:34px;border-radius:50%;"><i data-lucide="chevron-right" style="width:18px;"></i></span><div><div style="font-weight:700;font-size:18px;">Contract Intelligence &amp; Document Builder</div><div class="muted" style="font-size:14px;">Compare, validate, and generate documents</div></div></div>
+      <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:34px;height:34px;border-radius:50%;"><i data-lucide="chevron-right" style="width:18px;"></i></span><div><div style="font-weight:700;font-size:18px;">Your workspace &amp; everyday workflow</div><div class="muted" style="font-size:14px;">Clients → Matters → Documents, and how to use it day to day</div></div></div>
+      <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:34px;height:34px;border-radius:50%;"><i data-lucide="chevron-right" style="width:18px;"></i></span><div><div style="font-weight:700;font-size:18px;">Plans, pricing, FAQ &amp; support</div><div class="muted" style="font-size:14px;">What's free, how to upgrade, and how to reach us</div></div></div>
+    </div>
+    <span class="pg">02</span>
+  </section>
+
+  <!-- 3 · INTRODUCTION -->
+  <section class="slide">
+    <span class="tag">Introduction</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:26px;">Understanding <b>Catalyst LegalAI</b></h2>
+      <div class="grid3" style="height:480px;">
+        <div class="card" style="padding:26px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;font-size:20px;">What is it?</h3><span class="icon-badge"><i data-lucide="scale" style="width:22px;"></i></span></div>
+          <ul class="clean" style="margin-top:18px;">
+            <li><i data-lucide="check" style="width:16px;"></i><span><b>AI copilot for legal documents</b> — contracts, leases, NDAs, offers, property deeds.</span></li>
+            <li><i data-lucide="check" style="width:16px;"></i><span><b>Risk-first reports</b> generated automatically in seconds.</span></li>
+            <li><i data-lucide="check" style="width:16px;"></i><span><b>Ask-AI chat</b> with answers cited to the exact page.</span></li>
+            <li><i data-lucide="check" style="width:16px;"></i><span><b>English · हिन्दी · ಕನ್ನಡ</b>, private to your account.</span></li>
+          </ul>
+        </div>
+        <div class="card" style="padding:26px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;font-size:20px;">Why do we need it?</h3><span class="icon-badge"><i data-lucide="alert-triangle" style="width:22px;"></i></span></div>
+          <ul class="clean" style="margin-top:18px;">
+            <li><i data-lucide="dot" style="width:16px;"></i><span><b>Legal language is dense</b> — people sign documents they don't fully understand.</span></li>
+            <li><i data-lucide="dot" style="width:16px;"></i><span><b>Risks are buried</b> in clauses and easy to miss.</span></li>
+            <li><i data-lucide="dot" style="width:16px;"></i><span><b>A lawyer isn't always reachable</b> or affordable for every document.</span></li>
+            <li><i data-lucide="dot" style="width:16px;"></i><span><b>Manual review is slow</b> and inconsistent.</span></li>
+          </ul>
+        </div>
+        <div class="card" style="padding:26px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;"><h3 style="margin:0;font-size:20px;">Who uses it?</h3><span class="icon-badge"><i data-lucide="users" style="width:22px;"></i></span></div>
+          <ul class="clean" style="margin-top:18px;">
+            <li><i data-lucide="dot" style="width:16px;"></i><span><b>Individuals &amp; homebuyers</b> reviewing agreements and property papers.</span></li>
+            <li><i data-lucide="dot" style="width:16px;"></i><span><b>Founders &amp; small businesses</b> handling vendor &amp; service contracts.</span></li>
+            <li><i data-lucide="dot" style="width:16px;"></i><span><b>HR teams</b> with offers, policies and employment contracts.</span></li>
+            <li><i data-lucide="dot" style="width:16px;"></i><span><b>Legal professionals</b> accelerating first-pass review.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <span class="pg">03</span>
+  </section>
+
+  <!-- 4 · BUSINESS VALUE -->
+  <section class="slide">
+    <span class="tag">Business Value</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:18px;">Business value</h2>
+      <div style="display:flex;justify-content:center;gap:40px;margin-bottom:16px;">
+        <span class="chip">For everyday users</span><span class="chip">For professionals</span>
+      </div>
+      <div class="grid4" style="height:430px;">
+        <div class="card" style="padding:22px;">
+          <div class="icon-badge" style="margin-bottom:12px;"><i data-lucide="zap" style="width:22px;"></i></div>
+          <h3 style="margin:0;font-size:17px;">Faster understanding</h3>
+          <p style="font-size:13px;color:#6b6680;margin:8px 0 12px;">A full risk-first report in 10–20 seconds instead of hours of reading.</p>
+          <div style="font-size:12px;font-weight:700;color:var(--brand);">Impact</div>
+          <ul class="clean" style="margin-top:4px;"><li style="font-size:12.5px;"><i data-lucide="dot" style="width:14px;"></i>Decisions in minutes</li></ul>
+        </div>
+        <div class="card" style="padding:22px;">
+          <div class="icon-badge" style="margin-bottom:12px;"><i data-lucide="shield-alert" style="width:22px;"></i></div>
+          <h3 style="margin:0;font-size:17px;">Risk-first clarity</h3>
+          <p style="font-size:13px;color:#6b6680;margin:8px 0 12px;">Red flags surfaced first, with a 0–100 score and a 4-axis heatmap.</p>
+          <div style="font-size:12px;font-weight:700;color:var(--brand);">Impact</div>
+          <ul class="clean" style="margin-top:4px;"><li style="font-size:12.5px;"><i data-lucide="dot" style="width:14px;"></i>Fewer nasty surprises</li></ul>
+        </div>
+        <div class="card" style="padding:22px;">
+          <div class="icon-badge" style="margin-bottom:12px;"><i data-lucide="languages" style="width:22px;"></i></div>
+          <h3 style="margin:0;font-size:17px;">In your language</h3>
+          <p style="font-size:13px;color:#6b6680;margin:8px 0 12px;">Reports &amp; chat in English, Hindi and Kannada — names/amounts kept verbatim.</p>
+          <div style="font-size:12px;font-weight:700;color:var(--brand);">Impact</div>
+          <ul class="clean" style="margin-top:4px;"><li style="font-size:12.5px;"><i data-lucide="dot" style="width:14px;"></i>Accessible to everyone</li></ul>
+        </div>
+        <div class="card" style="padding:22px;">
+          <div class="icon-badge" style="margin-bottom:12px;"><i data-lucide="files" style="width:22px;"></i></div>
+          <h3 style="margin:0;font-size:17px;">Create &amp; compare</h3>
+          <p style="font-size:13px;color:#6b6680;margin:8px 0 12px;">Generate documents and diff versions to catch every change.</p>
+          <div style="font-size:12px;font-weight:700;color:var(--brand);">Impact</div>
+          <ul class="clean" style="margin-top:4px;"><li style="font-size:12.5px;"><i data-lucide="dot" style="width:14px;"></i>End-to-end workflow</li></ul>
+        </div>
+      </div>
+    </div>
+    <span class="pg">04</span>
+  </section>
+
+  <!-- 5 · CAPABILITIES -->
+  <section class="slide">
+    <span class="tag">Capabilities</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:26px;">Six capabilities that turn documents into <b>decisions</b></h2>
+      <div class="grid3" style="grid-template-rows:1fr 1fr;height:470px;">
+        <div class="card" style="padding:22px;"><div style="font-weight:700;color:#fff;background:var(--grad);display:inline-block;padding:6px 14px;border-radius:8px;font-size:14px;">Risk-First Analysis</div><p style="font-size:13px;color:#6b6680;margin-top:12px;">Red flags first, a 0–100 risk score, and a 4-axis heatmap (liability / termination / financial / compliance).</p></div>
+        <div class="card" style="padding:22px;"><div style="font-weight:700;color:#fff;background:var(--grad);display:inline-block;padding:6px 14px;border-radius:8px;font-size:14px;">Ask AI, with citations</div><p style="font-size:13px;color:#6b6680;margin-top:12px;">Chat with any document; every answer cites the exact page — no invented clauses.</p></div>
+        <div class="card" style="padding:22px;"><div style="font-weight:700;color:#fff;background:var(--grad);display:inline-block;padding:6px 14px;border-radius:8px;font-size:14px;">Multi-language</div><p style="font-size:13px;color:#6b6680;margin-top:12px;">Switch reports and chat between English, Hindi and Kannada instantly.</p></div>
+        <div class="card" style="padding:22px;"><div style="font-weight:700;color:#fff;background:var(--grad);display:inline-block;padding:6px 14px;border-radius:8px;font-size:14px;">Contract Intelligence</div><p style="font-size:13px;color:#6b6680;margin-top:12px;">Compare versions, validate that requested changes were made, and analyze any two documents.</p></div>
+        <div class="card" style="padding:22px;"><div style="font-weight:700;color:#fff;background:var(--grad);display:inline-block;padding:6px 14px;border-radius:8px;font-size:14px;">AI Document Builder</div><p style="font-size:13px;color:#6b6680;margin-top:12px;">Answer a few questions and generate a professional document — download as PDF or Word.</p></div>
+        <div class="card" style="padding:22px;"><div style="font-weight:700;color:#fff;background:var(--grad);display:inline-block;padding:6px 14px;border-radius:8px;font-size:14px;">Client → Matter workspace</div><p style="font-size:13px;color:#6b6680;margin-top:12px;">Organize every document under a matter and client — private to your account.</p></div>
+      </div>
+    </div>
+    <span class="pg">05</span>
+  </section>
+
+  <!-- 6 · GETTING STARTED -->
+  <section class="slide">
+    <span class="tag">Getting started</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:30px;">From sign-up to AI report in <b>three steps</b></h2>
+      <div class="grid3" style="height:440px;">
+        <div class="card" style="padding:28px;position:relative;">
+          <div style="position:absolute;top:-18px;left:24px;width:40px;height:40px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;">1</div>
+          <h3 style="margin:18px 0 8px;font-size:19px;">Create your account</h3>
+          <p style="font-size:13.5px;color:#6b6680;">Sign up free — your first <b>5 documents</b> are on us, no card required.</p>
+          <div style="margin-top:16px;background:var(--grad);color:#fff;font-size:12.5px;font-weight:600;padding:10px 14px;border-radius:10px;word-break:break-all;">https://catalyst-legalai.duckdns.org</div>
+        </div>
+        <div class="card" style="padding:28px;position:relative;">
+          <div style="position:absolute;top:-18px;left:24px;width:40px;height:40px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;">2</div>
+          <h3 style="margin:18px 0 8px;font-size:19px;">Upload a document</h3>
+          <p style="font-size:13.5px;color:#6b6680;">Drag in a <b>PDF, Word file or scanned image</b> (up to 25 MB). Optionally file it under a client &amp; matter.</p>
+        </div>
+        <div class="card" style="padding:28px;position:relative;">
+          <div style="position:absolute;top:-18px;left:24px;width:40px;height:40px;border-radius:50%;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;">3</div>
+          <h3 style="margin:18px 0 8px;font-size:19px;">Get your report</h3>
+          <p style="font-size:13.5px;color:#6b6680;">A risk-first report generates in <b>10–20 seconds</b>. Then ask questions, switch language, or download a PDF.</p>
+        </div>
+      </div>
+    </div>
+    <span class="pg">06</span>
+  </section>
+
+  <!-- 7 · INTERFACE TOUR -->
+  <section class="slide">
+    <span class="tag">Interface tour</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:14px;">The Risk-First <b>3-panel</b> document view</h2>
+      <p class="muted" style="font-size:14px;margin:0 0 16px;">Left: risk score &amp; red flags &nbsp;·&nbsp; Centre: report ↔ PDF with clickable <b>[p. N]</b> citations &nbsp;·&nbsp; Right: Ask-AI chat</p>
+      <div style="height:440px;display:flex;align-items:center;justify-content:center;background:#faf8ff;border:1px solid var(--line);border-radius:14px;overflow:hidden;">
+        <img src="assets/screenshots/doc-view.png" alt="Document report — 3-panel view" style="max-height:97%;max-width:97%;object-fit:contain;border-radius:8px;box-shadow:0 8px 24px rgba(90,50,163,.16);">
+      </div>
+    </div>
+    <span class="pg">07</span>
+  </section>
+
+  <!-- 8 · AI INSIGHTS -->
+  <section class="slide">
+    <span class="tag">AI analysis</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:20px;">What the AI gives you for every document</h2>
+      <div style="display:flex;gap:24px;height:450px;">
+        <div style="flex:1.3;display:flex;align-items:center;justify-content:center;background:#faf8ff;border:1px solid var(--line);border-radius:14px;padding:18px;"><img src="assets/screenshots/report-chat.png" alt="Ask AI — cited answer" style="max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 8px 24px rgba(90,50,163,.16);"></div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:16px;">
+          <div class="card" style="padding:18px;border-left:4px solid var(--brand);"><div class="eyebrow" style="font-size:11px;">Panel 1</div><div style="font-weight:700;">Risk-first report</div><p style="font-size:13px;color:#6b6680;margin:6px 0 0;">Red flags, 12-field structured analysis, overall score and a 4-axis heatmap.</p></div>
+          <div class="card" style="padding:18px;border-left:4px solid var(--brand);"><div class="eyebrow" style="font-size:11px;">Panel 2</div><div style="font-weight:700;">Ask AI, with citations</div><p style="font-size:13px;color:#6b6680;margin:6px 0 0;">Ask anything; answers cite the page and never invent clauses.</p></div>
+          <div class="card" style="padding:18px;border-left:4px solid var(--brand);"><div class="eyebrow" style="font-size:11px;">Panel 3</div><div style="font-weight:700;">Explain &amp; translate</div><p style="font-size:13px;color:#6b6680;margin:6px 0 0;">"Explain to client" rewrites any clause in plain language; switch the whole report to Hindi or Kannada.</p></div>
+        </div>
+      </div>
+    </div>
+    <span class="pg">08</span>
+  </section>
+
+  <!-- 9 · CONTRACT INTELLIGENCE + BUILDER -->
+  <section class="slide">
+    <span class="tag">Compare &amp; create</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:20px;">Contract Intelligence &amp; AI Document Builder</h2>
+      <div class="grid2" style="height:450px;">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="font-weight:700;font-size:17px;color:var(--brand-dark);">Contract Intelligence</div>
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;background:#faf8ff;border:1px solid var(--line);border-radius:14px;overflow:hidden;"><img src="assets/screenshots/compare.png" alt="Contract Intelligence" style="max-width:98%;max-height:98%;object-fit:contain;border-radius:8px;box-shadow:0 6px 18px rgba(90,50,163,.14);"></div>
+          <p style="font-size:12.5px;color:#6b6680;margin:0;">Version review, change validation, and comparative analysis — added / removed / modified clauses, risk delta, financial changes.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="font-weight:700;font-size:17px;color:var(--brand-dark);">AI Document Builder</div>
+          <div style="flex:1;display:flex;align-items:center;justify-content:center;background:#faf8ff;border:1px solid var(--line);border-radius:14px;overflow:hidden;"><img src="assets/screenshots/builder.png" alt="AI Document Builder" style="max-width:98%;max-height:98%;object-fit:contain;border-radius:8px;box-shadow:0 6px 18px rgba(90,50,163,.14);"></div>
+          <p style="font-size:12.5px;color:#6b6680;margin:0;">Pick a type, answer a few questions, generate a professional draft — edit and download as PDF or Word, in EN/HI/KN.</p>
+        </div>
+      </div>
+    </div>
+    <span class="pg">09</span>
+  </section>
+
+  <!-- 9b · WORKSPACE -->
+  <section class="slide">
+    <span class="tag">Your workspace</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:8px;">Organize everything: <b>Clients → Matters → Documents</b></h2>
+      <p class="muted" style="font-size:14px;margin:0 0 24px;">Every document lives inside a <b>Matter</b> (one case or engagement), which belongs to a <b>Client</b>. Quick uploads land in your <b>Inbox</b> — file them later. The breadcrumb at the top of every page walks the hierarchy.</p>
+      <div class="grid3" style="height:330px;">
+        <div class="card" style="padding:24px;"><div class="icon-badge" style="margin-bottom:14px;"><i data-lucide="building-2" style="width:22px;"></i></div><h3 style="margin:0;font-size:19px;">1 · Client</h3><p style="font-size:13.5px;color:#6b6680;margin-top:8px;">The person or company you're working for. Create one from the dashboard — or use <b>Unassigned</b> for quick, one-off work.</p></div>
+        <div class="card" style="padding:24px;"><div class="icon-badge" style="margin-bottom:14px;"><i data-lucide="folder-kanban" style="width:22px;"></i></div><h3 style="margin:0;font-size:19px;">2 · Matter</h3><p style="font-size:13.5px;color:#6b6680;margin-top:8px;">A single case or engagement under a client (e.g. "Office Lease 2026"). Tag it <b>property</b> to unlock the Property Profile.</p></div>
+        <div class="card" style="padding:24px;"><div class="icon-badge" style="margin-bottom:14px;"><i data-lucide="file-text" style="width:22px;"></i></div><h3 style="margin:0;font-size:19px;">3 · Documents</h3><p style="font-size:13.5px;color:#6b6680;margin-top:8px;">The PDFs, Word files and scans inside a matter. Each gets its own risk report, chat and history — private to your account.</p></div>
+      </div>
+      <div style="margin-top:22px;background:#f3effb;border-radius:12px;padding:14px 18px;font-size:13.5px;color:#4b4660;"><b>Tip:</b> use Quick Upload on the dashboard to drop a file straight into your Inbox, then move it to the right client &amp; matter anytime.</div>
+    </div>
+    <span class="pg">10</span>
+  </section>
+
+  <!-- 9c · USING A DOCUMENT -->
+  <section class="slide">
+    <span class="tag">How to use it</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:26px;">Your everyday workflow with a document</h2>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:32px;height:32px;border-radius:50%;font-weight:800;font-size:13px;">01</span><div><b>Upload</b> a PDF, Word file or scan from the dashboard or a matter.</div></div>
+        <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:32px;height:32px;border-radius:50%;font-weight:800;font-size:13px;">02</span><div><b>Read the Risk-First report</b> — red flags first, an overall score, and the 4-axis heatmap. Use the left-panel sections to jump around.</div></div>
+        <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:32px;height:32px;border-radius:50%;font-weight:800;font-size:13px;">03</span><div><b>Ask AI</b> anything in the right panel. Answers cite the page; click a <b>[p. N]</b> to jump to it in the PDF tab. Toggle <b>Deep search</b> for tougher questions.</div></div>
+        <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:32px;height:32px;border-radius:50%;font-weight:800;font-size:13px;">04</span><div><b>Explain &amp; translate</b> — "Explain to Client" rewrites any clause in plain words; switch the report or chat to <b>हिन्दी / ಕನ್ನಡ</b>.</div></div>
+        <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:32px;height:32px;border-radius:50%;font-weight:800;font-size:13px;">05</span><div><b>Compare or create</b> — use <b>Contract Intelligence</b> to diff versions, or the <b>Document Builder</b> to draft a new document.</div></div>
+        <div style="display:flex;gap:16px;align-items:flex-start;"><span class="icon-badge" style="width:32px;height:32px;border-radius:50%;font-weight:800;font-size:13px;">06</span><div><b>Download</b> a branded PDF of the report in your chosen language.</div></div>
+      </div>
+    </div>
+    <span class="pg">11</span>
+  </section>
+
+  <!-- 10 · WAY FORWARD -->
+  <section class="slide">
+    <span class="tag">Way forward</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:8px;">Way forward — <b>understand → act → automate</b></h2>
+      <p class="muted" style="font-size:14px;margin:0 0 26px;">Today the tool helps you <b>analyze, compare and generate</b>. Next, we extend into proactive guidance and a shared firm knowledge hub.</p>
+      <div style="display:flex;align-items:center;gap:14px;justify-content:center;margin-top:30px;">
+        <div style="text-align:center;"><div class="icon-badge" style="margin:0 auto 8px;background:var(--grad);"><i data-lucide="scan-search" style="width:22px;"></i></div><div style="font-weight:700;font-size:14px;">Analyze</div></div>
+        <i data-lucide="arrow-right" style="color:#bcaee6;"></i>
+        <div style="text-align:center;"><div class="icon-badge" style="margin:0 auto 8px;background:var(--grad);"><i data-lucide="git-compare-arrows" style="width:22px;"></i></div><div style="font-weight:700;font-size:14px;">Compare</div></div>
+        <i data-lucide="arrow-right" style="color:#bcaee6;"></i>
+        <div style="text-align:center;"><div class="icon-badge" style="margin:0 auto 8px;background:var(--grad);"><i data-lucide="file-pen-line" style="width:22px;"></i></div><div style="font-weight:700;font-size:14px;">Generate</div></div>
+        <i data-lucide="arrow-right" style="color:#bcaee6;"></i>
+        <div style="text-align:center;opacity:.6;"><div class="icon-badge" style="margin:0 auto 8px;background:#cbbfe9;"><i data-lucide="sparkles" style="width:22px;"></i></div><div style="font-weight:700;font-size:14px;">Advise</div><div style="font-size:11px;color:#a99ccf;">coming</div></div>
+        <i data-lucide="arrow-right" style="color:#bcaee6;"></i>
+        <div style="text-align:center;opacity:.6;"><div class="icon-badge" style="margin:0 auto 8px;background:#cbbfe9;"><i data-lucide="library" style="width:22px;"></i></div><div style="font-weight:700;font-size:14px;">Knowledge Hub</div><div style="font-size:11px;color:#a99ccf;">coming</div></div>
+      </div>
+      <div class="grid3" style="margin-top:50px;">
+        <div class="card" style="padding:18px;"><div style="font-weight:700;">Smart templates</div><p style="font-size:12.5px;color:#6b6680;margin:6px 0 0;">Save and reuse your firm's clauses and document styles.</p></div>
+        <div class="card" style="padding:18px;"><div style="font-weight:700;">Proactive guidance</div><p style="font-size:12.5px;color:#6b6680;margin:6px 0 0;">Suggestions before you sign — not just analysis after.</p></div>
+        <div class="card" style="padding:18px;"><div style="font-weight:700;">Team &amp; integrations</div><p style="font-size:12.5px;color:#6b6680;margin:6px 0 0;">Shared workspaces, e-sign and storage integrations.</p></div>
+      </div>
+    </div>
+    <span class="pg">12</span>
+  </section>
+
+  <!-- 12b · PRICING -->
+  <section class="slide">
+    <span class="tag">Plans &amp; pricing</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:8px;">Start free. <b>Upgrade when you scale.</b></h2>
+      <p class="muted" style="font-size:14px;margin:0 0 22px;">Every account begins with <b>5 free document analyses</b> — no card required. Need more? Upgrade anytime on WhatsApp and we'll raise your limit.</p>
+      <div class="grid4" style="height:360px;">
+        <div class="card" style="padding:22px;display:flex;flex-direction:column;">
+          <h3 style="margin:0;font-size:17px;">Free Trial</h3>
+          <div style="font-size:34px;font-weight:800;margin:6px 0;">₹0</div>
+          <ul class="clean" style="flex:1;">
+            <li><i data-lucide="check" style="width:15px;"></i>5 documents free</li>
+            <li><i data-lucide="check" style="width:15px;"></i>AI summary</li>
+            <li><i data-lucide="check" style="width:15px;"></i>Risk analysis</li>
+            <li><i data-lucide="check" style="width:15px;"></i>Clause extraction</li>
+          </ul>
+        </div>
+        <div class="card" style="padding:22px;display:flex;flex-direction:column;">
+          <h3 style="margin:0;font-size:17px;">Professional</h3>
+          <div style="font-size:34px;font-weight:800;margin:6px 0;">₹1,999<span style="font-size:14px;color:#9b93b5;font-weight:500;">/mo</span></div>
+          <ul class="clean" style="flex:1;">
+            <li><i data-lucide="check" style="width:15px;"></i>100 documents</li>
+            <li><i data-lucide="check" style="width:15px;"></i>AI review</li>
+            <li><i data-lucide="check" style="width:15px;"></i>Risk detection</li>
+            <li><i data-lucide="check" style="width:15px;"></i>Clause extraction</li>
+            <li><i data-lucide="check" style="width:15px;"></i>Email reports</li>
+          </ul>
+        </div>
+        <div class="card" style="padding:22px;display:flex;flex-direction:column;border:2px solid var(--brand);box-shadow:0 14px 30px rgba(111,66,193,.16);position:relative;">
+          <span style="position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--grad);color:#fff;font-size:11px;font-weight:700;padding:4px 12px;border-radius:999px;">MOST POPULAR</span>
+          <h3 style="margin:0;font-size:17px;">Business</h3>
+          <div style="font-size:34px;font-weight:800;margin:6px 0;" class="grad-text">₹5,999<span style="font-size:14px;color:#9b93b5;font-weight:500;">/mo</span></div>
+          <ul class="clean" style="flex:1;">
+            <li><i data-lucide="check" style="width:15px;"></i>300 documents</li>
+            <li><i data-lucide="check" style="width:15px;"></i>Everything in Professional</li>
+            <li><i data-lucide="check" style="width:15px;"></i>Contract comparison</li>
+            <li><i data-lucide="check" style="width:15px;"></i>WhatsApp reports</li>
+            <li><i data-lucide="check" style="width:15px;"></i>Multi-user access</li>
+          </ul>
+        </div>
+        <div class="card" style="padding:22px;display:flex;flex-direction:column;">
+          <h3 style="margin:0;font-size:17px;">Enterprise</h3>
+          <div style="font-size:30px;font-weight:800;margin:6px 0;">Custom</div>
+          <ul class="clean" style="flex:1;">
+            <li><i data-lucide="check" style="width:15px;"></i>High-volume processing</li>
+            <li><i data-lucide="check" style="width:15px;"></i>Dedicated support</li>
+            <li><i data-lucide="check" style="width:15px;"></i>API access</li>
+            <li><i data-lucide="check" style="width:15px;"></i>Custom workflows</li>
+            <li><i data-lucide="check" style="width:15px;"></i>Enterprise security</li>
+          </ul>
+        </div>
+      </div>
+      <div style="margin-top:18px;background:var(--grad);color:#fff;border-radius:12px;padding:13px 18px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;"><i data-lucide="message-circle" style="width:18px;"></i> Upgrade anytime on WhatsApp — +91 98806 64435</div>
+    </div>
+    <span class="pg">13</span>
+  </section>
+
+  <!-- 11 · FAQ & CONTACT -->
+  <section class="slide">
+    <span class="tag">FAQ &amp; contact</span><img class="wm" src="assets/catalyst-logo.png">
+    <div class="content">
+      <h2 class="title" style="margin-bottom:24px;">Frequently asked questions &amp; support</h2>
+      <div class="grid2" style="height:440px;">
+        <div>
+          <div class="eyebrow" style="margin-bottom:14px;">Frequently asked</div>
+          <div style="border-top:1px solid var(--line);padding:12px 0;"><div style="font-weight:700;font-size:14px;">I've used my 5 free documents — what now?</div><div class="muted" style="font-size:13px;">Tap "Upgrade on WhatsApp" and we'll raise your limit.</div></div>
+          <div style="border-top:1px solid var(--line);padding:12px 0;"><div style="font-weight:700;font-size:14px;">What documents can I upload?</div><div class="muted" style="font-size:13px;">PDF, Word, and scanned images up to 25 MB.</div></div>
+          <div style="border-top:1px solid var(--line);padding:12px 0;"><div style="font-weight:700;font-size:14px;">Is this legal advice?</div><div class="muted" style="font-size:13px;">No — AI analysis for information only, not a substitute for a lawyer.</div></div>
+          <div style="border-top:1px solid var(--line);padding:12px 0;"><div style="font-weight:700;font-size:14px;">Which languages are supported?</div><div class="muted" style="font-size:13px;">English, Hindi and Kannada for reports and chat.</div></div>
+        </div>
+        <div>
+          <div class="eyebrow" style="margin-bottom:14px;">Contact &amp; support</div>
+          <div class="card" style="padding:18px;border-left:4px solid var(--brand);margin-bottom:14px;"><div class="eyebrow" style="font-size:11px;">WhatsApp</div><div style="font-weight:700;font-size:16px;">+91 98806 64435</div></div>
+          <div class="card" style="padding:18px;border-left:4px solid var(--brand);margin-bottom:14px;"><div class="eyebrow" style="font-size:11px;">Email</div><div style="font-weight:700;font-size:16px;">darshantoyota@gmail.com</div></div>
+          <div class="card" style="padding:18px;border-left:4px solid var(--brand);"><div class="eyebrow" style="font-size:11px;">Provider</div><div style="font-weight:700;font-size:16px;">Catalyst Digi Solutions</div></div>
+        </div>
+      </div>
+    </div>
+    <span class="pg">14</span>
+  </section>
+
+  <!-- 12 · CLOSING -->
+  <section class="slide" style="background:var(--grad);display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;">
+    <div style="background:#fff;border-radius:20px;padding:26px 36px;box-shadow:0 20px 50px rgba(0,0,0,.2);"><img src="assets/catalyst-logo.png" style="height:46px;"></div>
+    <div style="font-size:28px;font-weight:300;margin-top:30px;">Thank you</div>
+    <div style="opacity:.85;margin-top:8px;">https://catalyst-legalai.duckdns.org</div>
+  </section>
+
+</div>
+<script>lucide.createIcons();</script>
+</body>
+</html>
